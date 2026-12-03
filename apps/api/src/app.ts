@@ -35,7 +35,7 @@ export function createApiApp(
         'http://localhost:5173',
         'http://localhost:5174',
       ],
-      allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
     }),
   );

@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { validate3dAssetUpload } from '@furniture/3d';
-import { buildProductAssetKey } from '@furniture/storage';
+import { buildProductAssetKey, buildProductImageKey } from '@furniture/storage';
 import type { AssetFormat, Product } from '@furniture/types';
 import {
   assetFormatSchema,
   createProductInputSchema,
+  imageRoleSchema,
   parseWithSchema,
   updateProductStatusSchema,
 } from '@furniture/validation';
@@ -256,6 +257,164 @@ export function createAdminProductRoutes(deps: ApiDependencies): Hono {
       },
       201,
     );
+  });
+
+  app.delete('/:id/assets/:assetId', async (c) => {
+    const id = c.req.param('id');
+    const assetId = c.req.param('assetId');
+    const deleted = await deps.adminProductRepository.deleteAsset(id, assetId);
+    if (!deleted) {
+      return c.json(
+        { error: 'not_found', message: `Asset "${assetId}" not found.` },
+        404,
+      );
+    }
+    return c.json({ deleted: true });
+  });
+
+  app.post('/:id/images', async (c) => {
+    const id = c.req.param('id');
+    const product = await deps.adminProductRepository.findByIdForAdmin(id);
+    if (!product) {
+      return c.json(
+        { error: 'not_found', message: `Product "${id}" not found.` },
+        404,
+      );
+    }
+
+    const formData = await c.req.formData().catch(() => null);
+    if (!formData) {
+      return c.json(
+        {
+          error: 'validation_error',
+          message: 'Expected multipart/form-data with "file" and "role".',
+        },
+        400,
+      );
+    }
+
+    const parsedRole = parseWithSchema(imageRoleSchema, formData.get('role'));
+    if (!parsedRole.ok) {
+      return c.json(
+        {
+          error: 'validation_error',
+          message: 'Invalid image role.',
+          issues: parsedRole.issues,
+        },
+        400,
+      );
+    }
+
+    const fileEntry = formData.get('file');
+    if (!(fileEntry instanceof File)) {
+      return c.json(
+        {
+          error: 'validation_error',
+          message: 'Form field "file" must be an image file upload.',
+        },
+        400,
+      );
+    }
+
+    const allowedImageTypes = new Set([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/svg+xml',
+    ]);
+    const contentType = fileEntry.type || 'image/jpeg';
+    if (!allowedImageTypes.has(contentType)) {
+      return c.json(
+        {
+          error: 'validation_error',
+          message: `Unsupported image type "${contentType}". Allowed: JPEG, PNG, WebP, SVG.`,
+        },
+        400,
+      );
+    }
+
+    const bytes = new Uint8Array(await fileEntry.arrayBuffer());
+    const maxImageBytes =
+      (deps.storageAdapter.provider === 'cloudinary'
+        ? deps.config.cloudinaryMaxRawMb
+        : 20) *
+      1024 *
+      1024;
+    if (bytes.byteLength === 0 || bytes.byteLength > maxImageBytes) {
+      return c.json(
+        {
+          error: 'validation_error',
+          message: `Image size must be between 1 byte and ${Math.round(maxImageBytes / (1024 * 1024))} MB.`,
+        },
+        400,
+      );
+    }
+
+    const rawAlt = formData.get('alt');
+    const alt =
+      typeof rawAlt === 'string' && rawAlt.trim().length > 0
+        ? rawAlt.trim()
+        : `${product.name} ${parsedRole.data} view`;
+
+    const rawWidth = Number(formData.get('width'));
+    const rawHeight = Number(formData.get('height'));
+    const width = Number.isFinite(rawWidth) && rawWidth > 0 ? Math.round(rawWidth) : 1200;
+    const height = Number.isFinite(rawHeight) && rawHeight > 0 ? Math.round(rawHeight) : 900;
+
+    const rawVariantId = formData.get('variantId');
+    const variantId =
+      typeof rawVariantId === 'string' && rawVariantId.trim().length > 0
+        ? rawVariantId.trim()
+        : undefined;
+
+    const storageKey = buildProductImageKey({
+      productSlug: product.slug,
+      role: parsedRole.data,
+      filename: fileEntry.name || `${product.slug}.jpg`,
+    });
+
+    await deps.uploadAdapter.putObject(storageKey, bytes, {
+      isPublic: true,
+      contentType,
+    });
+
+    const nextSortOrder =
+      product.images.reduce((max, img) => Math.max(max, img.sortOrder), 0) + 1;
+
+    const registered = await deps.adminProductRepository.registerImage({
+      productId: product.id,
+      variantId,
+      role: parsedRole.data,
+      storageKey,
+      url: '',
+      alt,
+      width,
+      height,
+      sortOrder: nextSortOrder,
+    });
+
+    return c.json(
+      {
+        image: {
+          ...registered,
+          url: deps.storageAdapter.resolvePublicUrl(registered.storageKey),
+        },
+      },
+      201,
+    );
+  });
+
+  app.delete('/:id/images/:imageId', async (c) => {
+    const id = c.req.param('id');
+    const imageId = c.req.param('imageId');
+    const deleted = await deps.adminProductRepository.deleteImage(id, imageId);
+    if (!deleted) {
+      return c.json(
+        { error: 'not_found', message: `Image "${imageId}" not found.` },
+        404,
+      );
+    }
+    return c.json({ deleted: true });
   });
 
   return app;

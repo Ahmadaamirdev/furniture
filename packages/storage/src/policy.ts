@@ -1,4 +1,4 @@
-import type { AssetFormat } from '@furniture/types';
+import type { AssetFormat, ImageRole } from '@furniture/types';
 
 const PRIVATE_KEY_PREFIXES = ['private/', 'sources/', 'blender/'];
 const PRIVATE_EXTENSIONS = ['.blend', '.blend1', '.fbx', '.max', '.ma', '.mb'];
@@ -53,4 +53,20 @@ export function buildProductAssetKey({
   }
 
   return `models/${safeSlug}/v${version}/${safeFile}`;
+}
+
+export interface BuildImageKeyInput {
+  readonly productSlug: string;
+  readonly role: ImageRole;
+  readonly filename: string;
+}
+
+export function buildProductImageKey({
+  productSlug,
+  role,
+  filename,
+}: BuildImageKeyInput): string {
+  const safeSlug = productSlug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+  const safeFile = filename.trim().replace(/[^a-zA-Z0-9._-]+/g, '-');
+  return `images/${safeSlug}/${role}-${Date.now()}-${safeFile}`;
 }

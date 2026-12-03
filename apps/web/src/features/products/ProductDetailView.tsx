@@ -98,6 +98,8 @@ export function ProductDetailView({
           </div>
 
           <ArLaunchPanel
+            productName={product.name}
+            productSlug={product.slug}
             sources={viewerSources}
             arScaleLocked={product.metadata.arScaleLocked}
           />

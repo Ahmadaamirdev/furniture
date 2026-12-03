@@ -4,9 +4,11 @@ import type {
   AssetStatus,
   Category,
   CurrencyCode,
+  ImageRole,
   Product,
   ProductAsset,
   ProductDimensions,
+  ProductImage,
   ProductMetadata,
   ProductStatus,
   StorefrontProduct,
@@ -97,6 +99,18 @@ export interface RegisterProductAssetInput {
   readonly checksum?: string;
 }
 
+export interface RegisterProductImageInput {
+  readonly productId: string;
+  readonly variantId?: string;
+  readonly role: ImageRole;
+  readonly storageKey: string;
+  readonly url: string;
+  readonly alt: string;
+  readonly width: number;
+  readonly height: number;
+  readonly sortOrder: number;
+}
+
 /**
  * Internal Studio/Admin repository contract.
  * Kept strictly separate from `ProductRepository` so draft products and private
@@ -108,4 +122,7 @@ export interface AdminProductRepository {
   createProduct(input: CreateProductInput): Promise<Product>;
   updateProductStatus(id: string, status: ProductStatus): Promise<Product | null>;
   registerAsset(input: RegisterProductAssetInput): Promise<ProductAsset>;
+  deleteAsset(productId: string, assetId: string): Promise<boolean>;
+  registerImage(input: RegisterProductImageInput): Promise<ProductImage>;
+  deleteImage(productId: string, imageId: string): Promise<boolean>;
 }

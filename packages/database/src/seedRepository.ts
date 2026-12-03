@@ -7,11 +7,13 @@ import type {
   PaginationParams,
   Product,
   ProductAsset,
+  ProductImage,
   ProductQueryFilter,
   ProductRepository,
   ProductStatus,
   PublicProductAsset,
   RegisterProductAssetInput,
+  RegisterProductImageInput,
   StorefrontProduct,
 } from '@furniture/types';
 import {
@@ -19,6 +21,7 @@ import {
   parseWithSchema,
   productQueryFilterSchema,
   registerProductAssetSchema,
+  registerProductImageSchema,
   storefrontProductSchema,
 } from '@furniture/validation';
 import { CATALOGUE_DEFAULTS } from '@furniture/config';
@@ -297,6 +300,80 @@ export class SeedAdminProductRepository implements AdminProductRepository {
     };
 
     return Promise.resolve(asset);
+  }
+
+  async deleteAsset(productId: string, assetId: string): Promise<boolean> {
+    const index = this.store.products.findIndex((p) => p.id === productId);
+    if (index === -1) return Promise.resolve(false);
+    const current = this.store.products[index];
+    if (!current) return Promise.resolve(false);
+    const nextAssets = current.assets.filter((a) => a.id !== assetId);
+    if (nextAssets.length === current.assets.length) {
+      return Promise.resolve(false);
+    }
+    this.store.products[index] = {
+      ...current,
+      assets: nextAssets,
+      updatedAt: new Date().toISOString(),
+    };
+    return Promise.resolve(true);
+  }
+
+  async registerImage(input: RegisterProductImageInput): Promise<ProductImage> {
+    const parsed = parseWithSchema(registerProductImageSchema, input);
+    if (!parsed.ok) {
+      throw new Error(
+        `Invalid image registration payload: ${parsed.issues.join('; ')}`,
+      );
+    }
+
+    const data = parsed.data;
+    const index = this.store.products.findIndex((p) => p.id === data.productId);
+    if (index === -1) {
+      throw new Error(`Product "${data.productId}" not found.`);
+    }
+    const current = this.store.products[index];
+    if (!current) {
+      throw new Error(`Product "${data.productId}" not found.`);
+    }
+
+    const image: ProductImage = {
+      id: `img-${data.role}-${Date.now()}`,
+      productId: data.productId,
+      variantId: data.variantId,
+      role: data.role,
+      storageKey: data.storageKey,
+      url: data.url,
+      alt: data.alt,
+      width: data.width,
+      height: data.height,
+      sortOrder: data.sortOrder,
+    };
+
+    this.store.products[index] = {
+      ...current,
+      images: [...current.images, image],
+      updatedAt: new Date().toISOString(),
+    };
+
+    return Promise.resolve(image);
+  }
+
+  async deleteImage(productId: string, imageId: string): Promise<boolean> {
+    const index = this.store.products.findIndex((p) => p.id === productId);
+    if (index === -1) return Promise.resolve(false);
+    const current = this.store.products[index];
+    if (!current) return Promise.resolve(false);
+    const nextImages = current.images.filter((img) => img.id !== imageId);
+    if (nextImages.length === current.images.length) {
+      return Promise.resolve(false);
+    }
+    this.store.products[index] = {
+      ...current,
+      images: nextImages,
+      updatedAt: new Date().toISOString(),
+    };
+    return Promise.resolve(true);
   }
 }
 

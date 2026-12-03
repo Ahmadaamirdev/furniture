@@ -13,6 +13,9 @@ export interface GlbInspectionMetrics {
   readonly materialCount: number;
   readonly nodeCount: number;
   readonly triangleCount: number;
+  readonly textureCount: number;
+  readonly usesDracoCompression: boolean;
+  readonly minYOffsetMeters?: number;
   readonly boundingBox?: GlbBoundingBoxMeters;
 }
 
@@ -37,19 +40,24 @@ interface GltfRoot {
     readonly version?: string;
     readonly generator?: string;
   };
+  readonly extensionsUsed?: readonly string[];
+  readonly extensionsRequired?: readonly string[];
   readonly meshes?: readonly GltfMesh[];
   readonly materials?: readonly unknown[];
   readonly nodes?: readonly unknown[];
+  readonly images?: readonly unknown[];
+  readonly textures?: readonly unknown[];
   readonly accessors?: readonly GltfAccessor[];
 }
 
 const GLB_MAGIC = 0x46546c67; // "glTF"
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a; // "JSON"
+const DRACO_EXTENSION = 'KHR_draco_mesh_compression';
 
 /**
  * Inspects a binary glTF 2.0 (`.glb`) buffer without external WebGL dependencies.
- * Extracts geometry counts and real-world bounding-box dimensions (in meters)
- * so Blender exports can be verified against physical product dimensions before AR release.
+ * Extracts geometry counts, Draco compression usage, texture counts, floor-origin
+ * alignment (`minYOffsetMeters`), and real-world bounding-box dimensions (in meters).
  */
 export function inspectGlbBytes(bytes: Uint8Array): GlbInspectionMetrics {
   if (bytes.byteLength < 20) {
@@ -149,6 +157,15 @@ export function inspectGlbBytes(bytes: Uint8Array): GlbInspectionMetrics {
       }
     : undefined;
 
+  const usesDracoCompression =
+    (gltf.extensionsUsed ?? []).includes(DRACO_EXTENSION) ||
+    (gltf.extensionsRequired ?? []).includes(DRACO_EXTENSION);
+
+  const textureCount = Math.max(
+    gltf.images?.length ?? 0,
+    gltf.textures?.length ?? 0,
+  );
+
   return {
     gltfVersion: version,
     generator: gltf.asset?.generator,
@@ -156,6 +173,9 @@ export function inspectGlbBytes(bytes: Uint8Array): GlbInspectionMetrics {
     materialCount: gltf.materials?.length ?? 0,
     nodeCount: gltf.nodes?.length ?? 0,
     triangleCount,
+    textureCount,
+    usesDracoCompression,
+    minYOffsetMeters: boundingBox ? roundTo(boundingBox.min[1], 4) : undefined,
     boundingBox,
   };
 }

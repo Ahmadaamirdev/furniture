@@ -3,6 +3,7 @@ import type {
   AssetFormat,
   Category,
   CreateProductInput,
+  ImageRole,
   Product,
   ProductStatus,
 } from '@furniture/types';
@@ -17,11 +18,14 @@ import { CreateProductForm } from '../features/catalog/CreateProductForm';
 import { ProductListTable } from '../features/catalog/ProductListTable';
 import {
   createStudioProduct,
+  deleteStudioProductAsset,
+  deleteStudioProductImage,
   fetchStudioCapabilities,
   fetchStudioCategories,
   fetchStudioProducts,
   updateStudioProductStatus,
   uploadStudioProductAsset,
+  uploadStudioProductImage,
   type StudioCapabilities,
 } from '../lib/apiClient';
 import { adminConfig } from '../lib/config';
@@ -101,6 +105,30 @@ export function AdminApp() {
     return response.inspection;
   };
 
+  const handleDeleteAsset = async (assetId: string) => {
+    if (!selectedProduct) return;
+    await deleteStudioProductAsset(selectedProduct.id, assetId, adminToken);
+    await loadData();
+  };
+
+  const handleUploadImage = async (payload: {
+    readonly role: ImageRole;
+    readonly alt: string;
+    readonly file: File;
+  }) => {
+    if (!selectedProduct) {
+      throw new Error('Select a product first.');
+    }
+    await uploadStudioProductImage(selectedProduct.id, payload, adminToken);
+    await loadData();
+  };
+
+  const handleDeleteImage = async (imageId: string) => {
+    if (!selectedProduct) return;
+    await deleteStudioProductImage(selectedProduct.id, imageId, adminToken);
+    await loadData();
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F5F2] text-stone-900">
       <header className="border-b border-stone-200 bg-[#F7F5F2]">
@@ -178,6 +206,9 @@ export function AdminApp() {
                 product={selectedProduct}
                 capabilities={capabilities}
                 onUploadAsset={handleUploadAsset}
+                onDeleteAsset={handleDeleteAsset}
+                onUploadImage={handleUploadImage}
+                onDeleteImage={handleDeleteImage}
               />
             ) : null}
           </>

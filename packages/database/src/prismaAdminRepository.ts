@@ -4,13 +4,16 @@ import type {
   CreateProductInput,
   Product,
   ProductAsset,
+  ProductImage,
   ProductStatus,
   RegisterProductAssetInput,
+  RegisterProductImageInput,
 } from '@furniture/types';
 import {
   createProductInputSchema,
   parseWithSchema,
   registerProductAssetSchema,
+  registerProductImageSchema,
 } from '@furniture/validation';
 import { getPrismaClient } from './client';
 import { mapPrismaProductForAdmin } from './mappers';
@@ -156,5 +159,56 @@ export class PrismaAdminProductRepository implements AdminProductRepository {
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
     };
+  }
+
+  async deleteAsset(productId: string, assetId: string): Promise<boolean> {
+    const deleted = await this.prisma.productAsset.deleteMany({
+      where: { id: assetId, productId },
+    });
+    return deleted.count > 0;
+  }
+
+  async registerImage(input: RegisterProductImageInput): Promise<ProductImage> {
+    const parsed = parseWithSchema(registerProductImageSchema, input);
+    if (!parsed.ok) {
+      throw new Error(
+        `Invalid image registration payload: ${parsed.issues.join('; ')}`,
+      );
+    }
+
+    const data = parsed.data;
+    const record = await this.prisma.productImage.create({
+      data: {
+        productId: data.productId,
+        variantId: data.variantId ?? null,
+        role: data.role,
+        storageKey: data.storageKey,
+        url: data.url,
+        alt: data.alt,
+        width: data.width,
+        height: data.height,
+        sortOrder: data.sortOrder,
+      },
+    });
+
+    return {
+      id: record.id,
+      productId: record.productId,
+      variantId: record.variantId ?? undefined,
+      role: record.role,
+      storageKey: record.storageKey,
+      url: record.url,
+      alt: record.alt,
+      width: record.width,
+      height: record.height,
+      sortOrder: record.sortOrder,
+    };
+  }
+
+  async deleteImage(productId: string, imageId: string): Promise<boolean> {
+    const deleted = await this.prisma.productImage.deleteMany({
+      where: { id: imageId, productId },
+    });
+    return deleted.count > 0;
   }
 }

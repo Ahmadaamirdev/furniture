@@ -1,15 +1,22 @@
 import '@google/model-viewer';
 import { useEffect, useRef, useState } from 'react';
-import type { ProductViewerSources, ViewerLoadState } from '@furniture/types';
+import type {
+  ProductDimensions,
+  ProductViewerSources,
+  ViewerLoadState,
+} from '@furniture/types';
 import { ViewerError } from './ViewerError';
 import { ViewerLoading } from './ViewerLoading';
 import type { ModelViewerElement } from './model-viewer';
 
 export interface ProductViewerProps {
   readonly sources: ProductViewerSources;
+  readonly dimensions?: ProductDimensions;
   readonly enableAr?: boolean;
   readonly className?: string;
 }
+
+type LightingPreset = 'daylight' | 'warm';
 
 /**
  * Isolated 3D & AR viewer wrapper around Google `<model-viewer>`.
@@ -18,6 +25,7 @@ export interface ProductViewerProps {
  */
 export function ProductViewer({
   sources,
+  dimensions,
   enableAr = true,
   className = '',
 }: ProductViewerProps) {
@@ -26,6 +34,8 @@ export function ProductViewer({
     sources.glbUrl ? 'loading' : 'idle',
   );
   const [retryKey, setRetryKey] = useState(0);
+  const [showDimensions, setShowDimensions] = useState(false);
+  const [lighting, setLighting] = useState<LightingPreset>('daylight');
 
   useEffect(() => {
     setLoadState(sources.glbUrl ? 'loading' : 'idle');
@@ -48,6 +58,14 @@ export function ProductViewer({
       element.removeEventListener('error', handleError);
     };
   }, [sources.glbUrl, retryKey]);
+
+  const handleResetCamera = () => {
+    const el = viewerRef.current;
+    if (!el) return;
+    el['camera-orbit'] = '0deg 75deg 105%';
+    el.resetTurntableRotation?.();
+    el.jumpCameraToGoal?.();
+  };
 
   if (!sources.glbUrl) {
     return (
@@ -96,11 +114,59 @@ export function ProductViewer({
           ar-scale={sources.arScale ?? 'fixed'}
           camera-controls
           auto-rotate
-          shadow-intensity="0.8"
-          exposure="1"
+          shadow-intensity={lighting === 'warm' ? '1.0' : '0.75'}
+          exposure={lighting === 'warm' ? '1.2' : '1.0'}
           touch-action="pan-y"
           loading="eager"
         >
+          <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+              {dimensions ? (
+                <button
+                  type="button"
+                  onClick={() => setShowDimensions((prev) => !prev)}
+                  className={`border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                    showDimensions
+                      ? 'border-stone-900 bg-stone-900 text-stone-50'
+                      : 'border-stone-300 bg-white/90 text-stone-700 hover:border-stone-900'
+                  }`}
+                >
+                  {showDimensions ? 'Hide Dimensions' : 'Dimensions'}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setLighting((prev) =>
+                    prev === 'daylight' ? 'warm' : 'daylight',
+                  )
+                }
+                className="border border-stone-300 bg-white/90 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-stone-700 transition-colors hover:border-stone-900 cursor-pointer"
+              >
+                {lighting === 'daylight' ? 'Daylight' : 'Warm Studio'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetCamera}
+                className="border border-stone-300 bg-white/90 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-stone-700 transition-colors hover:border-stone-900 cursor-pointer"
+              >
+                Reset View
+              </button>
+            </div>
+          </div>
+
+          {showDimensions && dimensions ? (
+            <div className="pointer-events-none absolute bottom-4 left-4 z-10 border border-stone-900/15 bg-white/95 px-3.5 py-2 text-xs tabular-nums text-stone-900 shadow-xs">
+              <span className="mr-2 text-[10px] font-medium uppercase tracking-[0.14em] text-stone-400">
+                1:1 Scale
+              </span>
+              W {dimensions.width} × D {dimensions.depth} × H {dimensions.height}{' '}
+              {dimensions.unit}
+            </div>
+          ) : null}
+
           {enableAr ? (
             <button
               slot="ar-button"

@@ -29,8 +29,10 @@ export interface ValidateAssetOptions {
 const DEFAULT_PUBLIC_MAX_BYTES = 50 * 1024 * 1024;
 const CLOUDINARY_FREE_MAX_BYTES = 10 * 1024 * 1024;
 const MOBILE_AR_WARN_BYTES = 8 * 1024 * 1024;
+const DRACO_RECOMMEND_BYTES = 5 * 1024 * 1024;
 const BLENDER_MAX_BYTES = 250 * 1024 * 1024;
 const DEFAULT_SCALE_TOLERANCE = 0.08;
+const FLOOR_ORIGIN_TOLERANCE_METERS = 0.02;
 
 function toMeters(value: number, unit: DimensionUnit): number {
   switch (unit) {
@@ -173,6 +175,22 @@ export function validate3dAssetUpload({
       if (glbMetrics.triangleCount > 150_000) {
         warnings.push(
           `GLB has ${glbMetrics.triangleCount.toLocaleString()} triangles; target <= 100,000 triangles for smooth mobile AR.`,
+        );
+      }
+      if (
+        fileSizeBytes > DRACO_RECOMMEND_BYTES &&
+        !glbMetrics.usesDracoCompression
+      ) {
+        warnings.push(
+          'GLB does not use Draco compression (KHR_draco_mesh_compression). Enabling Draco in Blender usually shrinks mesh size by 60–80%.',
+        );
+      }
+      if (
+        glbMetrics.minYOffsetMeters !== undefined &&
+        Math.abs(glbMetrics.minYOffsetMeters) > FLOOR_ORIGIN_TOLERANCE_METERS
+      ) {
+        warnings.push(
+          `GLB floor origin Y is ${glbMetrics.minYOffsetMeters.toFixed(3)} m (expected ~0.000 m). Align the base to Z=0 in Blender and Apply All Transforms so the piece sits flush on the floor in AR.`,
         );
       }
       if (expectedDimensions) {

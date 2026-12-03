@@ -226,3 +226,15 @@ export const registerProductAssetSchema = z.object({
   isPublic: z.boolean(),
   checksum: z.string().min(1).optional(),
 });
+
+export const registerProductImageSchema = z.object({
+  productId: z.string().min(1),
+  variantId: z.string().min(1).optional(),
+  role: imageRoleSchema,
+  storageKey: z.string().min(1),
+  url: z.string(),
+  alt: z.string().trim().min(1).max(240),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  sortOrder: z.number().int().nonnegative(),
+});

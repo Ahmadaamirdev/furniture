@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import type { AssetFormat, Product } from '@furniture/types';
-import { Badge, Button, DimensionSpecList, Surface } from '@furniture/ui';
+import type { AssetFormat, ImageRole, Product } from '@furniture/types';
+import {
+  Badge,
+  Button,
+  DimensionSpecList,
+  ResponsiveImage,
+  Surface,
+} from '@furniture/ui';
 import { StudioViewer } from '../../components/StudioViewer';
 import {
   resolveStudioAssetUrl,
@@ -15,6 +21,13 @@ export interface AssetPipelinePanelProps {
     readonly format: AssetFormat;
     readonly file: File;
   }) => Promise<AssetInspectionSummary>;
+  readonly onDeleteAsset: (assetId: string) => Promise<void>;
+  readonly onUploadImage: (payload: {
+    readonly role: ImageRole;
+    readonly alt: string;
+    readonly file: File;
+  }) => Promise<void>;
+  readonly onDeleteImage: (imageId: string) => Promise<void>;
 }
 
 function formatBytes(bytes: number): string {
@@ -28,6 +41,9 @@ export function AssetPipelinePanel({
   product,
   capabilities,
   onUploadAsset,
+  onDeleteAsset,
+  onUploadImage,
+  onDeleteImage,
 }: AssetPipelinePanelProps) {
   const [format, setFormat] = useState<AssetFormat>('glb');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -35,6 +51,12 @@ export function AssetPipelinePanel({
   const [error, setError] = useState<string | null>(null);
   const [lastInspection, setLastInspection] =
     useState<AssetInspectionSummary | null>(null);
+
+  const [imageRole, setImageRole] = useState<ImageRole>('primary');
+  const [imageAlt, setImageAlt] = useState('');
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
 
   const activeGlb = product.assets.find(
     (asset) => asset.format === 'glb' && asset.status === 'ready',
@@ -47,7 +69,7 @@ export function AssetPipelinePanel({
   const isBlenderBlocked =
     format === 'blender_source' && !capabilities.supportsPrivateArchiveUpload;
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleAssetSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!selectedFile) {
       setError('Select a .glb, .usdz, or .blend file before uploading.');
@@ -81,6 +103,38 @@ export function AssetPipelinePanel({
     }
   };
 
+  const handleImageSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!selectedImageFile) {
+      setImageError('Select a studio image file (JPG, PNG, WebP, or SVG).');
+      return;
+    }
+    if (selectedImageFile.size > maxBytes) {
+      setImageError(
+        `Selected image (${formatBytes(selectedImageFile.size)}) exceeds ${capabilities.maxPublicAssetMb} MB.`,
+      );
+      return;
+    }
+
+    setImageError(null);
+    setIsUploadingImage(true);
+    try {
+      await onUploadImage({
+        role: imageRole,
+        alt: imageAlt.trim() || `${product.name} ${imageRole} view`,
+        file: selectedImageFile,
+      });
+      setImageAlt('');
+      setSelectedImageFile(null);
+    } catch (err) {
+      setImageError(
+        err instanceof Error ? err.message : 'Image upload failed.',
+      );
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
       <div className="space-y-6 lg:col-span-5">
@@ -97,6 +151,93 @@ export function AssetPipelinePanel({
             <DimensionSpecList dimensions={product.dimensions} />
           </div>
         </Surface>
+
+        <Surface className="p-5">
+          <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+            <p className="text-xs font-medium uppercase tracking-[0.15em] text-stone-500">
+              Studio Photography ({product.images.length})
+            </p>
+          </div>
+
+          <form
+            onSubmit={(e) => void handleImageSubmit(e)}
+            className="mt-4 space-y-3"
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={imageRole}
+                onChange={(e) => setImageRole(e.target.value as ImageRole)}
+                aria-label="Image role"
+                className="h-9 border border-stone-300 bg-white px-2.5 text-xs"
+              >
+                <option value="primary">Primary</option>
+                <option value="gallery">Gallery</option>
+                <option value="lifestyle">Lifestyle</option>
+                <option value="thumbnail">Thumbnail</option>
+              </select>
+              <input
+                type="text"
+                value={imageAlt}
+                onChange={(e) => setImageAlt(e.target.value)}
+                placeholder="Alt description..."
+                className="h-9 border border-stone-300 bg-white px-2.5 text-xs"
+              />
+            </div>
+
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/svg+xml"
+              onChange={(e) =>
+                setSelectedImageFile(e.target.files?.[0] ?? null)
+              }
+              className="block w-full border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-700"
+            />
+
+            {imageError ? (
+              <p role="alert" className="text-xs text-red-800">
+                {imageError}
+              </p>
+            ) : null}
+
+            <Button
+              type="submit"
+              size="sm"
+              variant="outline"
+              disabled={isUploadingImage}
+              className="w-full"
+            >
+              {isUploadingImage ? 'Uploading Image...' : 'Upload Studio Image'}
+            </Button>
+          </form>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {product.images.map((img) => (
+              <div
+                key={img.id}
+                className="border border-stone-200 bg-stone-50 p-2 text-[11px]"
+              >
+                <ResponsiveImage
+                  image={img}
+                  resolvedUrl={resolveStudioAssetUrl(img.url)}
+                  altFallback={img.alt}
+                  aspectClassName="aspect-[4/3]"
+                />
+                <div className="mt-2 flex items-center justify-between gap-1">
+                  <span className="uppercase tracking-[0.1em] text-stone-600">
+                    {img.role}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void onDeleteImage(img.id)}
+                    className="text-stone-400 hover:text-red-700 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Surface>
       </div>
 
       <div className="space-y-6 lg:col-span-7">
@@ -111,12 +252,13 @@ export function AssetPipelinePanel({
               </h2>
             </div>
             <Badge tone="subtle">
-              {capabilities.storageProvider} · max {capabilities.maxPublicAssetMb} MB
+              {capabilities.storageProvider} · max{' '}
+              {capabilities.maxPublicAssetMb} MB
             </Badge>
           </div>
 
           <form
-            onSubmit={(e) => void handleSubmit(e)}
+            onSubmit={(e) => void handleAssetSubmit(e)}
             className="mt-5 space-y-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -176,7 +318,7 @@ export function AssetPipelinePanel({
               <p className="text-xs text-stone-500">
                 {format === 'blender_source'
                   ? 'Stored in private archive; never exposed to storefront APIs.'
-                  : `Validated for binary integrity, 1:1 AR scale, and <= ${capabilities.maxPublicAssetMb} MB (${capabilities.storageProvider}).`}
+                  : `Validated for binary integrity, floor origin, 1:1 AR scale, and <= ${capabilities.maxPublicAssetMb} MB (${capabilities.storageProvider}).`}
               </p>
               <Button
                 type="submit"
@@ -198,15 +340,25 @@ export function AssetPipelinePanel({
                 </Badge>
               </div>
               {lastInspection.glbMetrics ? (
-                <div className="mt-3 grid grid-cols-2 gap-2 text-stone-600 sm:grid-cols-4">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-stone-600 sm:grid-cols-3">
                   <span>Meshes: {lastInspection.glbMetrics.meshCount}</span>
                   <span>
                     Triangles:{' '}
                     {lastInspection.glbMetrics.triangleCount.toLocaleString()}
                   </span>
+                  <span>Textures: {lastInspection.glbMetrics.textureCount}</span>
                   <span>
-                    Materials: {lastInspection.glbMetrics.materialCount}
+                    Draco:{' '}
+                    {lastInspection.glbMetrics.usesDracoCompression
+                      ? 'Yes'
+                      : 'No'}
                   </span>
+                  {lastInspection.glbMetrics.minYOffsetMeters !== undefined ? (
+                    <span>
+                      Floor Y:{' '}
+                      {lastInspection.glbMetrics.minYOffsetMeters.toFixed(3)} m
+                    </span>
+                  ) : null}
                   {lastInspection.glbMetrics.boundingBox ? (
                     <span>
                       Bounds:{' '}
@@ -261,6 +413,13 @@ export function AssetPipelinePanel({
                     >
                       {asset.status}
                     </Badge>
+                    <button
+                      type="button"
+                      onClick={() => void onDeleteAsset(asset.id)}
+                      className="text-stone-400 hover:text-red-700 cursor-pointer"
+                    >
+                      Remove
+                    </button>
                   </div>
                 </div>
               ))

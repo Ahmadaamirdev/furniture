@@ -15,10 +15,15 @@ export function ProductViewerSection({
   className = '',
 }: ProductViewerSectionProps) {
   const sources = buildProductViewerSources(product, selectedVariant);
+  const dimensions = selectedVariant?.dimensionsOverride ?? product.dimensions;
 
   return (
     <div className={`aspect-[4/3] w-full ${className}`.trim()}>
-      <ProductViewer sources={sources} enableAr={publicConfig.enableAr} />
+      <ProductViewer
+        sources={sources}
+        dimensions={dimensions}
+        enableAr={publicConfig.enableAr}
+      />
     </div>
   );
 }

@@ -9,11 +9,14 @@ export interface ModelViewerElement extends HTMLElement {
   'ar-modes'?: string;
   'ar-scale'?: 'auto' | 'fixed';
   'camera-controls'?: boolean;
+  'camera-orbit'?: string;
   'auto-rotate'?: boolean;
   'shadow-intensity'?: string;
   'environment-image'?: string;
   exposure?: string;
   activateAR?: () => Promise<void>;
+  resetTurntableRotation?: () => void;
+  jumpCameraToGoal?: () => void;
 }
 
 type ModelViewerHTMLProps = DetailedHTMLProps<
