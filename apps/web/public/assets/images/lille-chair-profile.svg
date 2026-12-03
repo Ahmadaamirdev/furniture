@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#EFECE6"/>
+  <line x1="220" y1="675" x2="980" y2="675" stroke="#D6D3CD" stroke-width="2"/>
+  <path d="M440 310 L515 310 L545 480 L760 480 L760 540 L455 540 Z" fill="#E4DDD0" stroke="#57534E" stroke-width="2.5"/>
+  <line x1="470" y1="540" x2="455" y2="675" stroke="#57534E" stroke-width="8"/>
+  <line x1="735" y1="540" x2="750" y2="675" stroke="#57534E" stroke-width="8"/>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">PROFILE SECTION · ERGONOMIC RAKE</text>
+</svg>

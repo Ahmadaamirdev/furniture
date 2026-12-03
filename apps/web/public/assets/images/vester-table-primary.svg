@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#F2EFE9"/>
+  <ellipse cx="600" cy="680" rx="400" ry="26" fill="#E3DDD2"/>
+  <rect x="200" y="385" width="800" height="32" fill="#7B5B44" stroke="#543D2D" stroke-width="2"/>
+  <rect x="310" y="417" width="84" height="255" fill="#6B4D38" stroke="#543D2D" stroke-width="2"/>
+  <rect x="806" y="417" width="84" height="255" fill="#6B4D38" stroke="#543D2D" stroke-width="2"/>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">ATELIER NORD · ARCHIVE STUDY 03</text>
+  <text x="80" y="820" fill="#A8A29E" font-family="system-ui, sans-serif" font-size="16" letter-spacing="2">VESTER DINING TABLE · 240 × 100 × 75 CM</text>
+</svg>

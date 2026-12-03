@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#EFECE6"/>
+  <line x1="200" y1="640" x2="1000" y2="640" stroke="#D6D3CD" stroke-width="2"/>
+  <rect x="260" y="440" width="680" height="32" stroke="#57534E" stroke-width="2.5" fill="#DFD5C7"/>
+  <rect x="310" y="472" width="42" height="168" stroke="#57534E" stroke-width="2.5" fill="#D5C7B4"/>
+  <rect x="848" y="472" width="42" height="168" stroke="#57534E" stroke-width="2.5" fill="#D5C7B4"/>
+  <line x1="260" y1="395" x2="940" y2="395" stroke="#A8A29E" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <text x="540" y="380" fill="#57534E" font-family="system-ui, sans-serif" font-size="18">W 150 CM</text>
+  <text x="970" y="555" fill="#57534E" font-family="system-ui, sans-serif" font-size="18">H 45 CM</text>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">ELEVATION &amp; JOINERY SPECIFICATION</text>
+</svg>

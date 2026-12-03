@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#EAE6DE"/>
+  <rect x="0" y="620" width="1200" height="280" fill="#DFD9CE"/>
+  <rect x="180" y="150" width="280" height="340" fill="#F7F5F2" stroke="#D6D0C4" stroke-width="2"/>
+  <rect x="310" y="510" width="580" height="30" fill="#C2A37D" stroke="#8C6F4E" stroke-width="2"/>
+  <rect x="345" y="540" width="32" height="125" fill="#B08E68" stroke="#8C6F4E" stroke-width="2"/>
+  <rect x="823" y="540" width="32" height="125" fill="#B08E68" stroke="#8C6F4E" stroke-width="2"/>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">GALLERY PLACEMENT · NATURAL LIGHT</text>
+</svg>

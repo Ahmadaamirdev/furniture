@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#F2EFE9"/>
+  <ellipse cx="600" cy="675" rx="230" ry="22" fill="#E3DDD2"/>
+  <path d="M405 330 C405 260, 795 260, 795 330 L815 470 L385 470 Z" fill="#EAE4D7" stroke="#A8A29E" stroke-width="2"/>
+  <rect x="365" y="465" width="470" height="82" rx="26" fill="#E4DDD0" stroke="#A8A29E" stroke-width="2"/>
+  <rect x="410" y="547" width="24" height="120" fill="#C6AE8E" stroke="#8F7556" stroke-width="2"/>
+  <rect x="766" y="547" width="24" height="120" fill="#C6AE8E" stroke="#8F7556" stroke-width="2"/>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">ATELIER NORD · ARCHIVE STUDY 02</text>
+  <text x="80" y="820" fill="#A8A29E" font-family="system-ui, sans-serif" font-size="16" letter-spacing="2">LILLE LOUNGE CHAIR · 78 × 84 × 74 CM</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#F2EFE9"/>
+  <ellipse cx="600" cy="645" rx="340" ry="26" fill="#E3DDD2"/>
+  <rect x="260" y="450" width="680" height="36" rx="2" fill="#C9AA84" stroke="#8F7252" stroke-width="2"/>
+  <rect x="295" y="486" width="38" height="150" fill="#B6946C" stroke="#8F7252" stroke-width="2"/>
+  <rect x="867" y="486" width="38" height="150" fill="#B6946C" stroke="#8F7252" stroke-width="2"/>
+  <rect x="333" y="510" width="534" height="18" fill="#A6855E" stroke="#8F7252" stroke-width="2"/>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">ATELIER NORD · ARCHIVE STUDY 01</text>
+  <text x="80" y="820" fill="#A8A29E" font-family="system-ui, sans-serif" font-size="16" letter-spacing="2">SOREN ARCHITECTURAL BENCH · 150 × 42 × 45 CM</text>
+</svg>

@@ -1,0 +1,41 @@
+{
+  "name": "furniture-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modular monorepo foundation for a branded furniture catalogue and AR e-commerce platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@furniture/web run dev",
+    "dev:api": "npm --workspace=@furniture/api run dev",
+    "dev:admin": "npm --workspace=@furniture/admin run dev",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "preview": "npm --workspace=@furniture/web run preview",
+    "db:generate": "npm --workspace=@furniture/database run prisma:generate",
+    "db:push": "npm --workspace=@furniture/database run db:push",
+    "db:seed": "npm --workspace=@furniture/database run db:seed"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "eslint": "^9.21.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^17.0.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.13",
+    "@neon/env": "^2.1.16"
+  }
+}

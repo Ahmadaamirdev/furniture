@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#F2EFE9"/>
+  <ellipse cx="600" cy="675" rx="380" ry="24" fill="#E3DDD2"/>
+  <rect x="230" y="370" width="740" height="24" fill="#E5DDD0" stroke="#B6ABA0" stroke-width="2"/>
+  <rect x="242" y="394" width="716" height="196" fill="#D5C6B2" stroke="#8C7B68" stroke-width="2"/>
+  <line x1="480" y1="394" x2="480" y2="590" stroke="#8C7B68" stroke-width="2"/>
+  <line x1="720" y1="394" x2="720" y2="590" stroke="#8C7B68" stroke-width="2"/>
+  <rect x="285" y="590" width="22" height="75" fill="#A69076" stroke="#8C7B68" stroke-width="2"/>
+  <rect x="893" y="590" width="22" height="75" fill="#A69076" stroke="#8C7B68" stroke-width="2"/>
+  <text x="80" y="100" fill="#78716C" font-family="Georgia, serif" font-size="22" letter-spacing="4">ATELIER NORD · ARCHIVE STUDY 04</text>
+  <text x="80" y="820" fill="#A8A29E" font-family="system-ui, sans-serif" font-size="16" letter-spacing="2">KANSO LOW CREDENZA · 190 × 46 × 62 CM</text>
+</svg>

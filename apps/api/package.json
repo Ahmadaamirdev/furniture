@@ -1,0 +1,26 @@
+{
+  "name": "@furniture/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@furniture/3d": "*",
+    "@furniture/config": "*",
+    "@furniture/database": "*",
+    "@furniture/storage": "*",
+    "@furniture/types": "*",
+    "@furniture/validation": "*",
+    "@hono/node-server": "^1.19.11",
+    "hono": "^4.12.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+}
+
+enum ProductStatus {
+  draft
+  active
+  archived
+}
+
+enum DimensionUnit {
+  cm
+  mm
+  in
+}
+
+enum WeightUnit {
+  kg
+  lb
+}
+
+enum ImageRole {
+  primary
+  gallery
+  thumbnail
+  lifestyle
+}
+
+enum AssetFormat {
+  glb
+  usdz
+  blender_source
+}
+
+enum AssetStatus {
+  processing
+  ready
+  failed
+  deprecated
+}
+
+enum AssetPipelineStage {
+  tripo_raw
+  blender_optimized
+  ar_ready
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  description String
+  sortOrder   Int        @default(0)
+  parentId    String?
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  products    Product[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id          String            @id @default(cuid())
+  sku         String            @unique
+  slug        String            @unique
+  name        String
+  subtitle    String
+  description String
+  categoryId  String
+  category    Category          @relation(fields: [categoryId], references: [id])
+  priceCents  Int
+  currency    CurrencyCode      @default(USD)
+  status      ProductStatus     @default(draft)
+  metadata    Json
+  dimensions  ProductDimension?
+  images      ProductImage[]
+  assets      ProductAsset[]
+  variants    ProductVariant[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([categoryId, status])
+  @@index([status])
+  @@map("products")
+}
+
+model ProductDimension {
+  id         String        @id @default(cuid())
+  productId  String        @unique
+  product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  width      Float
+  depth      Float
+  height     Float
+  seatHeight Float?
+  unit       DimensionUnit @default(cm)
+  weight     Float?
+  weightUnit WeightUnit?   @default(kg)
+
+  @@map("product_dimensions")
+}
+
+model ProductVariant {
+  id                 String       @id @default(cuid())
+  productId          String
+  product            Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku                String       @unique
+  name               String
+  material           String
+  finish             String
+  colorHex           String
+  priceCents         Int
+  currency           CurrencyCode @default(USD)
+  isDefault          Boolean      @default(false)
+  dimensionsOverride Json?
+  imageIds           String[]
+  images             ProductImage[]
+  assets             ProductAsset[]
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id         String          @id @default(cuid())
+  productId  String
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId  String?
+  variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  role       ImageRole
+  storageKey String
+  url        String          @default("")
+  alt        String
+  width      Int
+  height     Int
+  sortOrder  Int             @default(0)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+/// Stores metadata and storage references ONLY; never binary GLB/USDZ/Blender blobs.
+model ProductAsset {
+  id            String             @id @default(cuid())
+  productId     String
+  product       Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId     String?
+  variant       ProductVariant?    @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  format        AssetFormat
+  storageKey    String
+  url           String             @default("")
+  version       Int                @default(1)
+  fileSizeBytes Int                @default(0)
+  status        AssetStatus        @default(processing)
+  stage         AssetPipelineStage @default(blender_optimized)
+  isPublic      Boolean            @default(false)
+  checksum      String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([productId, format, status])
+  @@index([isPublic])
+  @@map("product_assets")
+}
+
+// Future commerce models (Inventory, User, Order) will attach cleanly to
+// `ProductVariant.id` (`variantId`) in the next commerce phase without altering
+// the core catalogue or 3D asset schema above.
