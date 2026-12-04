@@ -1,4 +1,5 @@
 import 'server-only';
+import { resolveStorefrontApiUrl } from './storefrontApiUrl';
 import type { CategoryRepository, ProductRepository } from '@furniture/types';
 import {
   SeedCategoryRepository,
@@ -13,9 +14,9 @@ export function getStorefrontRepositories(): {
   productRepository: ProductRepository;
   categoryRepository: CategoryRepository;
 } {
-  const apiUrl = process.env.STOREFRONT_API_URL ?? process.env.VITE_API_BASE_URL;
-  if (apiUrl?.trim()) {
-    const { origin, pathname } = new URL(apiUrl.trim());
+  const apiUrl = resolveStorefrontApiUrl(process.env);
+  if (apiUrl) {
+    const { origin, pathname } = new URL(apiUrl);
     return {
       productRepository: new ApiProductRepository(origin + pathname),
       categoryRepository: new ApiCategoryRepository(origin + pathname),

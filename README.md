@@ -193,7 +193,8 @@ See [`.env.example`](.env.example) for the complete list of supported variables:
 | Variable | Scope | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_APP_NAME` | Storefront | Brand display name |
-| `STOREFRONT_API_URL` | Storefront server | Absolute Hono API origin for server-rendered pages |
+| `STOREFRONT_API_URL` | Storefront server | Optional absolute Hono API origin override. Vercel Services production uses the project domain and its `/api/*` rewrite by default. |
+| `STOREFRONT_SERVICE_API_URL` | Storefront server | URL injected by the Vercel service binding for preview and local Services deployments |
 | `STOREFRONT_DEMO_MODE` | Storefront server | Enables the sample catalogue for a production preview when no API origin is set |
 | `NEXT_PUBLIC_ASSET_BASE_URL` | Storefront | Optional CDN or object-storage origin |
 | `NEXT_PUBLIC_STORAGE_PROVIDER` | Storefront | Media delivery adapter |
