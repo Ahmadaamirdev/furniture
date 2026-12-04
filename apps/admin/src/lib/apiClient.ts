@@ -119,7 +119,7 @@ export function resolveStudioAssetUrl(rawUrl: string): string {
 }
 
 export async function fetchStudioCapabilities(): Promise<StudioCapabilities> {
-  const res = await fetch(`${adminConfig.apiBaseUrl}/health`);
+  const res = await fetch(`${adminConfig.apiBaseUrl}/api/health`);
   if (!res.ok) {
     await throwApiError(res);
   }

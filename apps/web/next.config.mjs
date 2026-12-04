@@ -15,10 +15,17 @@ const publicNames = [
   'ENABLE_AR',
 ];
 
+const vercelHost =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+const vercelOrigin = vercelHost ? `https://${vercelHost}` : undefined;
+
 const env = Object.fromEntries(
   publicNames.flatMap((name) => {
     const key = `NEXT_PUBLIC_${name}`;
-    const value = process.env[key] ?? process.env[`VITE_${name}`];
+    const value =
+      process.env[key] ??
+      process.env[`VITE_${name}`] ??
+      (name === 'APP_URL' ? vercelOrigin : undefined);
     return value === undefined ? [] : [[key, value]];
   }),
 );
