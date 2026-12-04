@@ -25,6 +25,10 @@
   },
   "headers": [
     {
+      "source": "/assets/demo-ar/(.*)\\.usdz",
+      "headers": [{ "key": "Content-Type", "value": "model/vnd.usdz+zip" }]
+    },
+    {
       "source": "/admin(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }

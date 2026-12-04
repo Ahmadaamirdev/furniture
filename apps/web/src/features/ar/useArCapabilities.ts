@@ -15,7 +15,7 @@ function browserSnapshot(): NativeCapabilities {
     const isIos = /iPad|iPhone|iPod/.test(ua) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     capabilities = {
-      supportsArQuickLook: isIos && Boolean(document.createElement('a').relList?.supports?.('ar')),
+      supportsArQuickLook: isIos && (/CriOS\//.test(ua) || Boolean(document.createElement('a').relList?.supports?.('ar'))),
       supportsSceneViewer: /Android/i.test(ua) && /Chrome\//i.test(ua),
     };
   }

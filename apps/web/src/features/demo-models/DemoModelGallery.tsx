@@ -20,6 +20,7 @@ export interface DemoModel {
   readonly id: string;
   readonly title: string;
   readonly url: string;
+  readonly usdzUrl: string;
 }
 
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
@@ -56,7 +57,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
         className="scroll-mt-20"
       >
         {selected ? (
-          <DemoViewer key={selected.id} title={selected.title} url={selected.url} />
+          <DemoViewer key={selected.id} title={selected.title} url={selected.url} usdzUrl={selected.usdzUrl} />
         ) : (
           <div className="grid aspect-[4/3] min-h-64 place-items-center border border-stone-300 bg-[#F3F0EB] p-6 text-center text-sm text-stone-600">
             Select a demo to load its 3D model.
