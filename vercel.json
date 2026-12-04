@@ -25,6 +25,10 @@
   },
   "headers": [
     {
+      "source": "/assets/demo-ar/:file",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }]
+    },
+    {
       "source": "/assets/demo-ar/(.*)\\.glb",
       "headers": [{ "key": "Content-Type", "value": "model/gltf-binary" }]
     },

@@ -104,7 +104,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               </button>
             </div>
             {interactive ? <DemoViewer key={selected.id} model={selected} /> : (
-              <img src={selected.posterUrl} alt={selected.title} width="720" height="540"
+              <img src={selected.posterUrl} alt={selected.title} width="480" height="360"
                 className="aspect-[4/3] w-full border border-stone-300 bg-[#F3F0EB] object-contain" />
             )}
           </div>

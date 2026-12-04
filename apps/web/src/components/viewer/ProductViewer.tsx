@@ -13,6 +13,7 @@ export interface ProductViewerProps {
   readonly sources: ProductViewerSources;
   readonly dimensions?: ProductDimensions;
   readonly enableAr?: boolean;
+  readonly lightweight?: boolean;
   readonly arMode?: 'scene-viewer' | 'webxr';
   readonly className?: string;
 }
@@ -35,6 +36,7 @@ export function ProductViewer({
   sources,
   dimensions,
   enableAr = true,
+  lightweight = false,
   arMode = 'scene-viewer',
   className = '',
 }: ProductViewerProps) {
@@ -153,8 +155,8 @@ export function ProductViewer({
           ar-modes={arMode}
           ar-scale={sources.arScale ?? 'fixed'}
           camera-controls
-          auto-rotate={!reducedMotion || undefined}
-          shadow-intensity={lighting === 'warm' ? '1.05' : '0.75'}
+          auto-rotate={(!lightweight && !reducedMotion) || undefined}
+          shadow-intensity={lightweight ? '0' : lighting === 'warm' ? '1.05' : '0.75'}
           exposure={lighting === 'warm' ? '1.18' : '1.0'}
           touch-action="pan-y"
           loading="eager"
