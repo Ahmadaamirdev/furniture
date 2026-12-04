@@ -19,7 +19,9 @@
     "prisma:generate": "prisma generate",
     "db:push": "node scripts/run-prisma.mjs db push",
     "db:migrate": "node scripts/run-prisma.mjs migrate dev",
+    "db:migrate:deploy": "node scripts/run-prisma.mjs migrate deploy",
     "db:seed": "tsx src/seed.ts",
+    "db:repair": "tsx src/repairLegacyAssets.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

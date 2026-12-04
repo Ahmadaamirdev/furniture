@@ -3,6 +3,8 @@ import type { Category, ProductQueryFilter } from '@furniture/types';
 export interface CategoryFilterBarProps {
   readonly categories: readonly Category[];
   readonly filter: ProductQueryFilter;
+  readonly search: string;
+  readonly onSearchChange: (search: string) => void;
   readonly onFilterChange: (next: ProductQueryFilter) => void;
   readonly totalCount: number;
 }
@@ -10,6 +12,8 @@ export interface CategoryFilterBarProps {
 export function CategoryFilterBar({
   categories,
   filter,
+  search,
+  onSearchChange,
   onFilterChange,
   totalCount,
 }: CategoryFilterBarProps) {
@@ -92,16 +96,11 @@ export function CategoryFilterBar({
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-xs flex-1">
+        <div className="relative w-full sm:max-w-xs sm:flex-1">
           <input
             type="search"
-            value={filter.search ?? ''}
-            onChange={(e) =>
-              onFilterChange({
-                ...filter,
-                search: e.target.value || undefined,
-              })
-            }
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by piece, SKU, or material..."
             aria-label="Search furniture catalogue"
             className="h-9 w-full border border-stone-300 bg-white px-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:outline-none"

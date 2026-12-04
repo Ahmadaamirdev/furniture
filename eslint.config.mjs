@@ -10,9 +10,10 @@ export default tseslint.config(
       '**/dist/**',
       '**/node_modules/**',
       '**/build/**',
+      '**/.next/**',
       '**/*.d.ts',
       'neon.ts',
-      'packages/database/scripts/*.mjs',
+      '**/scripts/*.mjs',
     ],
   },
   {
@@ -49,5 +50,9 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
     },
+  },
+  {
+    files: ['apps/web/app/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 );

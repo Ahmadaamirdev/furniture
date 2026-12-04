@@ -49,6 +49,15 @@ export interface StorageUploadAdapter {
     bytes: Uint8Array,
     options: { readonly isPublic: boolean; readonly contentType: string },
   ): Promise<void>;
+  assertPrivateStaging?(): Promise<void>;
+  readObject?(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<Uint8Array>;
+  deleteObject?(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<void>;
   createPresignedUploadTarget?(
     request: StorageUploadRequest,
   ): Promise<StorageUploadTarget>;

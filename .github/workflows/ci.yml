@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: furniture
+          POSTGRES_PASSWORD: furniture-ci
+          POSTGRES_DB: furniture_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U furniture -d furniture_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - name: Regression suite on migrated PostgreSQL
+        env:
+          DATABASE_URL: postgresql://furniture:furniture-ci@localhost:5432/furniture_ci
+          DATABASE_URL_UNPOOLED: postgresql://furniture:furniture-ci@localhost:5432/furniture_ci
+          AUDIT_TEST_POSTGRES: 'true'
+        run: |
+          npm run db:migrate:deploy --workspace @furniture/database
+          npm run db:seed
+          npm exec -- tsx --test tests/audit-regressions.test.ts

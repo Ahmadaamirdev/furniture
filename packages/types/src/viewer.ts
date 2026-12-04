@@ -9,6 +9,7 @@ export type ArLaunchMode = 'webxr' | 'scene-viewer' | 'quick-look' | 'none';
 export interface ProductViewerSources {
   /** GLB asset URL for Web 3D rendering and Android Scene Viewer / WebXR. */
   readonly glbUrl?: string;
+  readonly androidArEligible?: boolean;
   /** USDZ asset URL for iOS AR Quick Look. */
   readonly usdzUrl?: string;
   /** Poster image shown before the 3D scene finishes loading. */

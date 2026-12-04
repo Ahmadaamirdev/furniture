@@ -7,11 +7,13 @@ export interface ProductViewerSectionProps {
   readonly product: StorefrontProduct;
   readonly selectedVariant?: ProductVariant;
   readonly className?: string;
+  readonly prepareAndroid: boolean;
 }
 
 export function ProductViewerSection({
   product,
   selectedVariant,
+  prepareAndroid,
   className = '',
 }: ProductViewerSectionProps) {
   const sources = buildProductViewerSources(product, selectedVariant);
@@ -22,7 +24,7 @@ export function ProductViewerSection({
       <ProductViewer
         sources={sources}
         dimensions={dimensions}
-        enableAr={publicConfig.enableAr}
+        enableAr={publicConfig.enableAr && prepareAndroid && sources.androidArEligible}
       />
     </div>
   );

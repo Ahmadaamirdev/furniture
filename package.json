@@ -8,19 +8,21 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm --workspace=@furniture/web run dev",
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm --workspace=@furniture/api run dev",
     "dev:admin": "npm --workspace=@furniture/admin run dev",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
     "preview": "npm --workspace=@furniture/web run preview",
     "db:generate": "npm --workspace=@furniture/database run prisma:generate",
     "db:push": "npm --workspace=@furniture/database run db:push",
-    "db:seed": "npm --workspace=@furniture/database run db:seed"
+    "db:seed": "npm --workspace=@furniture/database run db:seed",
+    "dev:web": "npm --workspace=@furniture/web run dev"
   },
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=20.19.0",
     "npm": ">=10.0.0"
   },
   "devDependencies": {

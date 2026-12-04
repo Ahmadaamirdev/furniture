@@ -52,6 +52,49 @@ export type AssetPipelineStage =
   | 'blender_optimized'
   | 'ar_ready';
 
+export interface GlbBoundingBoxMeters {
+  readonly min: readonly [number, number, number];
+  readonly max: readonly [number, number, number];
+  readonly width: number;
+  readonly height: number;
+  readonly depth: number;
+}
+
+export interface GlbInspectionMetrics {
+  readonly gltfVersion: number;
+  readonly generator?: string;
+  readonly meshCount: number;
+  readonly materialCount: number;
+  readonly nodeCount: number;
+  readonly triangleCount: number;
+  readonly textureCount: number;
+  readonly usesDracoCompression: boolean;
+  readonly minYOffsetMeters?: number;
+  readonly boundingBox?: GlbBoundingBoxMeters;
+  readonly boundsSpace?: 'scene_world' | 'accessor_local';
+}
+
+export interface UsdzInspectionMetrics {
+  readonly isZipContainer: boolean;
+  readonly fileSizeBytes: number;
+  readonly entryCount?: number;
+  readonly hasRootUsd?: boolean;
+  readonly rootUsdFilename?: string;
+  readonly isUncompressed?: boolean;
+  readonly isAligned64Byte?: boolean;
+}
+
+export interface AssetInspectionReport {
+  readonly valid: boolean;
+  readonly format: AssetFormat;
+  readonly fileSizeBytes: number;
+  readonly isPublic: boolean;
+  readonly issues: readonly string[];
+  readonly warnings: readonly string[];
+  readonly glbMetrics?: GlbInspectionMetrics;
+  readonly usdzMetrics?: UsdzInspectionMetrics;
+}
+
 export interface ProductAsset {
   readonly id: string;
   readonly productId: string;
@@ -66,17 +109,28 @@ export interface ProductAsset {
   readonly stage: AssetPipelineStage;
   readonly isPublic: boolean;
   readonly checksum?: string;
+  readonly releaseId?: string;
+  readonly inspection?: AssetInspectionReport;
+  readonly reviewedBy?: string;
+  readonly reviewedAt?: string;
+  readonly reviewNotes?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
 
 /**
  * Customer-facing 3D/AR asset projection.
- * Enforces at the type level that private Blender source files are excluded.
+ * Enforces at the type level that private Blender source files, internal review
+ * notes, and unapproved/processing assets are excluded.
  */
 export interface PublicProductAsset
-  extends Omit<ProductAsset, 'format' | 'isPublic'> {
+  extends Omit<
+    ProductAsset,
+    'format' | 'isPublic' | 'status' | 'stage' | 'reviewedBy' | 'reviewNotes'
+  > {
   readonly format: PublicAssetFormat;
+  readonly status: 'ready';
+  readonly stage: 'ar_ready';
   readonly isPublic: true;
 }
 
@@ -140,4 +194,16 @@ export interface Product {
  */
 export interface StorefrontProduct extends Omit<Product, 'assets'> {
   readonly assets: readonly PublicProductAsset[];
+}
+
+export interface CatalogueCard extends Pick<Product, 'id' | 'slug' | 'name' | 'subtitle' | 'categoryId' | 'priceCents' | 'currency'> {
+  readonly dimensions: Pick<ProductDimensions, 'width' | 'height' | 'depth' | 'unit'>;
+  readonly thumbnail?: ProductImage;
+  readonly hasModel: boolean;
+}
+
+export interface StudioProductRow extends Pick<Product, 'id' | 'sku' | 'name' | 'status' | 'categoryId' | 'currency' | 'priceCents'> {
+  readonly dimensions: CatalogueCard['dimensions'];
+  readonly photoCount: number;
+  readonly assets: readonly Pick<ProductAsset, 'format' | 'isPublic' | 'status' | 'stage'>[];
 }

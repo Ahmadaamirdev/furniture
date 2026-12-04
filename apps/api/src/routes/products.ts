@@ -29,7 +29,6 @@ export function createProductRoutes(deps: ApiDependencies): Hono {
     const normalizedInput = {
       categorySlug: raw.categorySlug || undefined,
       search: raw.search || undefined,
-      status: raw.status || undefined,
       arOnly:
         raw.arOnly === 'true'
           ? true
@@ -62,8 +61,23 @@ export function createProductRoutes(deps: ApiDependencies): Hono {
     return c.json({
       ...result,
       items: result.items.map((product) =>
-        resolveStorefrontProductUrls(product, deps.storageAdapter),
+        ({...product, thumbnail: product.thumbnail && {...product.thumbnail, url: product.thumbnail.url || deps.storageAdapter.resolvePublicUrl(product.thumbnail.storageKey)}}),
       ),
+    });
+  });
+
+  app.get('/by-id/:id', async (c) => {
+    const id = c.req.param('id');
+    const product = await deps.productRepository.findById(id);
+    if (!product) {
+      return c.json(
+        { error: 'not_found', message: `Product "${id}" not found.` },
+        404,
+      );
+    }
+
+    return c.json({
+      item: resolveStorefrontProductUrls(product, deps.storageAdapter),
     });
   });
 

@@ -1,41 +1,28 @@
-import { useMemo } from 'react';
+import { useSyncExternalStore } from 'react';
 import type { ViewerCapabilities } from '@furniture/types';
 
-export function useArCapabilities(): ViewerCapabilities {
-  return useMemo(() => {
-    if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-      return {
-        supportsWebGL: false,
-        supportsArQuickLook: false,
-        supportsSceneViewer: false,
-        supportsWebXR: false,
-      };
-    }
+type NativeCapabilities = Pick<ViewerCapabilities, 'supportsArQuickLook' | 'supportsSceneViewer'>;
 
+const unsupported: NativeCapabilities = { supportsArQuickLook: false, supportsSceneViewer: false };
+let capabilities: NativeCapabilities | undefined;
+
+const subscribe = () => () => undefined;
+const serverSnapshot = () => unsupported;
+
+function browserSnapshot(): NativeCapabilities {
+  if (!capabilities) {
     const ua = navigator.userAgent;
-    const isIos =
-      /iPad|iPhone|iPod/.test(ua) ||
+    const isIos = /iPad|iPhone|iPod/.test(ua) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const isAndroid = /Android/i.test(ua);
-
-    const anchor = document.createElement('a');
-    const supportsQuickLook = isIos && anchor.relList.supports('ar');
-
-    let supportsWebGL = false;
-    try {
-      const canvas = document.createElement('canvas');
-      supportsWebGL = Boolean(
-        canvas.getContext('webgl2') || canvas.getContext('webgl'),
-      );
-    } catch {
-      supportsWebGL = false;
-    }
-
-    return {
-      supportsWebGL,
-      supportsArQuickLook: supportsQuickLook,
-      supportsSceneViewer: isAndroid,
-      supportsWebXR: 'xr' in navigator,
+    capabilities = {
+      supportsArQuickLook: isIos && Boolean(document.createElement('a').relList?.supports?.('ar')),
+      supportsSceneViewer: /Android/i.test(ua) && /Chrome\//i.test(ua),
     };
-  }, []);
+  }
+
+  return capabilities;
+}
+
+export function useArCapabilities(): NativeCapabilities {
+  return useSyncExternalStore(subscribe, browserSnapshot, serverSnapshot);
 }

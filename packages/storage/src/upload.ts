@@ -1,6 +1,12 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { rename, mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v2 as cloudinary } from 'cloudinary';
 import type {
@@ -26,6 +32,7 @@ export interface R2UploadConfig {
   readonly accountId: string;
   readonly bucketName: string;
   readonly privateBucketName?: string;
+  readonly privacyApiToken?: string;
   readonly accessKeyId: string;
   readonly secretAccessKey: string;
 }
@@ -71,6 +78,9 @@ export class LocalDiskUploadAdapter implements StorageUploadAdapter {
   constructor(options: LocalUploadAdapterOptions) {
     this.publicRoot = path.resolve(options.publicRootDir);
     this.privateRoot = path.resolve(options.privateRootDir);
+    if (this.publicRoot === this.privateRoot || this.privateRoot.startsWith(this.publicRoot + path.sep)) {
+      throw new Error('Private asset directory must be outside the public root.');
+    }
   }
 
   async putObject(
@@ -96,7 +106,53 @@ export class LocalDiskUploadAdapter implements StorageUploadAdapter {
     }
 
     await mkdir(path.dirname(targetPath), { recursive: true });
-    await writeFile(targetPath, bytes);
+    const tempPath = path.join(path.dirname(targetPath), `.${randomUUID()}.upload`);
+    try {
+      await writeFile(tempPath, bytes, { flag: 'wx' });
+      await rename(tempPath, targetPath);
+    } finally {
+      await unlink(tempPath).catch(() => undefined);
+    }
+  }
+
+  async readObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<Uint8Array> {
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (!cleanKey || cleanKey.includes('..')) {
+      throw new Error(`Invalid storage key "${storageKey}".`);
+    }
+    const baseRoot = options.isPublic ? this.publicRoot : this.privateRoot;
+    const targetPath = path.resolve(baseRoot, cleanKey);
+    if (!targetPath.startsWith(baseRoot + path.sep)) {
+      throw new Error(`Resolved path escapes storage root for "${cleanKey}".`);
+    }
+    return new Uint8Array(await readFile(targetPath));
+  }
+
+  async deleteObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<void> {
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (!cleanKey || cleanKey.includes('..')) {
+      return;
+    }
+
+    const baseRoot = options.isPublic ? this.publicRoot : this.privateRoot;
+    const targetPath = path.resolve(baseRoot, cleanKey);
+    if (!targetPath.startsWith(baseRoot + path.sep)) {
+      return;
+    }
+
+    try {
+      await unlink(targetPath);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw err;
+      }
+    }
   }
 }
 
@@ -134,6 +190,12 @@ export class CloudinaryUploadAdapter implements StorageUploadAdapter {
       );
     }
 
+    if (!options.isPublic) {
+      throw new Error(
+        'Private archives cannot be stored in Cloudinary; configure a dedicated private R2 bucket or local private storage.',
+      );
+    }
+
     const isImage = options.isPublic && cleanKey.startsWith('images/');
     const resourceType: 'image' | 'raw' = isImage ? 'image' : 'raw';
     const publicId = isImage ? cleanKey.replace(/\.[^.]+$/, '') : cleanKey;
@@ -143,7 +205,7 @@ export class CloudinaryUploadAdapter implements StorageUploadAdapter {
         {
           resource_type: resourceType,
           public_id: publicId,
-          type: options.isPublic ? 'upload' : 'authenticated',
+          type: 'upload',
           overwrite: true,
           invalidate: true,
           use_filename: false,
@@ -161,22 +223,43 @@ export class CloudinaryUploadAdapter implements StorageUploadAdapter {
       uploadStream.end(Buffer.from(bytes));
     });
   }
+
+  async deleteObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<void> {
+    if (!options.isPublic) return;
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (!cleanKey || cleanKey.includes('..')) return;
+    const isImage = cleanKey.startsWith('images/');
+    const resourceType: 'image' | 'raw' = isImage ? 'image' : 'raw';
+    const publicId = isImage ? cleanKey.replace(/\.[^.]+$/, '') : cleanKey;
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: resourceType,
+      invalidate: true,
+    });
+  }
 }
 
 /**
  * Cloudflare R2 upload adapter using the S3-compatible API (`PutObjectCommand`
- * and presigned PUT URLs). Private Blender archives are routed to `privateBucketName`
- * when configured, or isolated under `private/blender/...`.
+ * and presigned PUT URLs). Private Blender archives require a distinct
+ * `privateBucketName` so private geometry is never written to the public bucket.
  */
 export class R2StorageUploadAdapter implements StorageUploadAdapter {
   readonly provider: StorageProviderKind = 'r2';
   private readonly client: S3Client;
   private readonly publicBucket: string;
-  private readonly privateBucket: string;
+  private readonly privateBucket?: string;
+  private readonly config: R2UploadConfig;
 
   constructor(config: R2UploadConfig) {
+    this.config = config;
     this.publicBucket = config.bucketName;
-    this.privateBucket = config.privateBucketName ?? config.bucketName;
+    this.privateBucket =
+      config.privateBucketName && config.privateBucketName !== config.bucketName
+        ? config.privateBucketName
+        : undefined;
     this.client = new S3Client({
       region: 'auto',
       endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
@@ -187,13 +270,50 @@ export class R2StorageUploadAdapter implements StorageUploadAdapter {
     });
   }
 
+  async assertPrivateStaging(): Promise<void> {
+    if (!this.privateBucket || !this.config.privacyApiToken) {
+      throw new Error('Separate R2 staging bucket and R2 privacy token are required.');
+    }
+    const base = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(this.config.accountId)}/r2/buckets/${encodeURIComponent(this.privateBucket)}/domains`;
+    interface DomainSettings {
+      readonly success?: boolean;
+      readonly result?: { readonly enabled?: boolean; readonly domains?: readonly {readonly enabled?: boolean}[] };
+    }
+    const read = async (route: string): Promise<DomainSettings> => {
+      const response = await fetch(base + route, {
+        headers: {Authorization: `Bearer ${this.config.privacyApiToken}`},
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) throw new Error('R2 staging privacy could not be verified.');
+      const result: unknown = await response.json();
+      return result as DomainSettings;
+    };
+    const [managed, custom] = await Promise.all([read('/managed'), read('/custom')]);
+    const domains = custom?.result?.domains;
+    if (managed?.success !== true || managed.result?.enabled !== false ||
+      custom?.success !== true || !Array.isArray(domains) ||
+      domains.some((domain: { readonly enabled?: boolean } | null) => domain?.enabled !== false)) {
+      throw new Error('R2 staging bucket public access could not be ruled out.');
+    }
+  }
+
   private resolveTargetBucket(cleanKey: string, isPublic: boolean): string {
-    if (isPublic && !isPublicStorageKey(cleanKey)) {
+    if (isPublic) {
+      if (!isPublicStorageKey(cleanKey)) {
+        throw new Error(
+          `Refused to upload non-public key "${cleanKey}" into public R2 bucket.`,
+        );
+      }
+      return this.publicBucket;
+    }
+
+    if (!this.privateBucket) {
       throw new Error(
-        `Refused to upload non-public key "${cleanKey}" into public R2 bucket.`,
+        'R2_PRIVATE_BUCKET_NAME must be configured separately from R2_BUCKET_NAME before storing private archives.',
       );
     }
-    return isPublic ? this.publicBucket : this.privateBucket;
+
+    return this.privateBucket;
   }
 
   async putObject(
@@ -207,6 +327,7 @@ export class R2StorageUploadAdapter implements StorageUploadAdapter {
     }
 
     const bucket = this.resolveTargetBucket(cleanKey, options.isPublic);
+    if (!options.isPublic) await this.assertPrivateStaging();
     await this.client.send(
       new PutObjectCommand({
         Bucket: bucket,
@@ -220,6 +341,42 @@ export class R2StorageUploadAdapter implements StorageUploadAdapter {
     );
   }
 
+  async readObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<Uint8Array> {
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (!cleanKey || cleanKey.includes('..')) {
+      throw new Error(`Invalid storage key "${storageKey}".`);
+    }
+    const bucket = this.resolveTargetBucket(cleanKey, options.isPublic);
+    const response = await this.client.send(
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: cleanKey,
+      }),
+    );
+    if (!response.Body) {
+      throw new Error(`Object "${cleanKey}" has an empty body.`);
+    }
+    return response.Body.transformToByteArray();
+  }
+
+  async deleteObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<void> {
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (!cleanKey || cleanKey.includes('..')) return;
+    const bucket = this.resolveTargetBucket(cleanKey, options.isPublic);
+    await this.client.send(
+      new DeleteObjectCommand({
+        Bucket: bucket,
+        Key: cleanKey,
+      }),
+    );
+  }
+
   async createPresignedUploadTarget(
     request: StorageUploadRequest,
   ): Promise<StorageUploadTarget> {
@@ -229,6 +386,7 @@ export class R2StorageUploadAdapter implements StorageUploadAdapter {
     }
 
     const bucket = this.resolveTargetBucket(cleanKey, request.isPublic);
+    if (!request.isPublic) await this.assertPrivateStaging();
     const expiresInSeconds = 900;
     const command = new PutObjectCommand({
       Bucket: bucket,
@@ -271,6 +429,10 @@ export class HybridStorageUploadAdapter implements StorageUploadAdapter {
     this.modelUploader = modelUploader;
   }
 
+  assertPrivateStaging() {
+    return this.modelUploader.assertPrivateStaging();
+  }
+
   async putObject(
     storageKey: string,
     bytes: Uint8Array,
@@ -281,6 +443,28 @@ export class HybridStorageUploadAdapter implements StorageUploadAdapter {
       return this.imageUploader.putObject(cleanKey, bytes, options);
     }
     return this.modelUploader.putObject(cleanKey, bytes, options);
+  }
+
+  async readObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<Uint8Array> {
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (options.isPublic && cleanKey.startsWith('images/')) {
+      throw new Error('Reading images back from Cloudinary is not required.');
+    }
+    return this.modelUploader.readObject(cleanKey, options);
+  }
+
+  async deleteObject(
+    storageKey: string,
+    options: { readonly isPublic: boolean },
+  ): Promise<void> {
+    const cleanKey = normalizeStorageKey(storageKey);
+    if (options.isPublic && cleanKey.startsWith('images/')) {
+      return this.imageUploader.deleteObject(cleanKey, options);
+    }
+    return this.modelUploader.deleteObject(cleanKey, options);
   }
 
   async createPresignedUploadTarget(
@@ -343,7 +527,7 @@ export function createStorageUploadAdapter(options: {
   }
 
   if (options.provider === 'r2' || options.provider === 'hybrid') {
-    const { accountId, bucketName, accessKeyId, secretAccessKey, privateBucketName } =
+    const { accountId, bucketName, accessKeyId, secretAccessKey, privateBucketName, privacyApiToken } =
       options.r2 ?? {};
     if (!accountId || !bucketName || !accessKeyId || !secretAccessKey) {
       throw new Error(
@@ -355,6 +539,7 @@ export function createStorageUploadAdapter(options: {
       accountId,
       bucketName,
       privateBucketName,
+      privacyApiToken,
       accessKeyId,
       secretAccessKey,
     });

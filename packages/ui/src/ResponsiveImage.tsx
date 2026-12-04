@@ -1,9 +1,13 @@
+'use client';
+
 import { useState } from 'react';
 import type { ProductImage } from '@furniture/types';
 
 export interface ResponsiveImageProps {
   readonly image?: ProductImage;
   readonly resolvedUrl?: string;
+  readonly srcSet?: string;
+  readonly sizes?: string;
   readonly altFallback?: string;
   readonly aspectClassName?: string;
   readonly className?: string;
@@ -13,13 +17,16 @@ export interface ResponsiveImageProps {
 export function ResponsiveImage({
   image,
   resolvedUrl,
+  srcSet,
+  sizes,
   altFallback = 'Furniture piece',
   aspectClassName = 'aspect-[4/3]',
   className = '',
   priority = false,
 }: ResponsiveImageProps) {
-  const [hasError, setHasError] = useState(false);
+  const [errorSrc, setErrorSrc] = useState<string | null>(null);
   const src = resolvedUrl ?? image?.url ?? '';
+  const hasError = Boolean(src) && errorSrc === src;
   const alt = image?.alt ?? altFallback;
 
   return (
@@ -29,12 +36,14 @@ export function ResponsiveImage({
       {src && !hasError ? (
         <img
           src={src}
+          srcSet={srcSet}
+          sizes={sizes}
           alt={alt}
           width={image?.width}
           height={image?.height}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
-          onError={() => setHasError(true)}
+          onError={() => setErrorSrc(src)}
           className="h-full w-full object-cover transition-transform duration-500 ease-out"
         />
       ) : (

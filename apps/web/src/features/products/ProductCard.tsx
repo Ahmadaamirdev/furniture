@@ -1,45 +1,55 @@
-import type { StorefrontProduct } from '@furniture/types';
+import Link from 'next/link';
+import type { CatalogueCard } from '@furniture/types';
 import { PriceDisplay, ResponsiveImage } from '@furniture/ui';
+import { buildProductUrl } from '../../lib/routes';
 import {
-  hasInteractive3dModel,
   resolveImageUrl,
-  selectPrimaryImage,
 } from '../../lib/assets/assetSelector';
+import { assetStorage } from '../../lib/assets/storageAdapter';
 
 export interface ProductCardProps {
-  readonly product: StorefrontProduct;
+  readonly product: CatalogueCard;
   readonly categoryName?: string;
-  readonly onSelect: (slug: string) => void;
+  readonly catalogueUrl: string;
 }
 
 export function ProductCard({
   product,
   categoryName,
-  onSelect,
+  catalogueUrl,
 }: ProductCardProps) {
-  const primaryImage = selectPrimaryImage(product);
-  const resolvedUrl = primaryImage ? resolveImageUrl(primaryImage) : undefined;
-  const has3d = hasInteractive3dModel(product);
+  const primaryImage = product.thumbnail;
+  const resolvedUrl = primaryImage
+    ? resolveImageUrl(primaryImage, assetStorage, { width: 640, quality: 82 })
+    : undefined;
+  const srcSet =
+    primaryImage &&
+    assetStorage.provider === 'cloudinary' &&
+    primaryImage.storageKey.startsWith('images/')
+      ? `${resolveImageUrl(primaryImage, assetStorage, { width: 480, quality: 80 })} 480w, ${resolveImageUrl(primaryImage, assetStorage, { width: 800, quality: 82 })} 800w`
+      : undefined;
+  const has3d = product.hasModel;
   const { width, depth, height, unit } = product.dimensions;
+  const href = buildProductUrl(product.slug, undefined, catalogueUrl);
 
   return (
     <article className="group flex flex-col">
-      <button
-        type="button"
-        onClick={() => onSelect(product.slug)}
-        className="block w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-900"
+      <Link href={href} prefetch={false}
+        className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-900"
       >
         <div className="relative overflow-hidden border border-stone-200 bg-[#F3F0EB]">
           <ResponsiveImage
             image={primaryImage}
             resolvedUrl={resolvedUrl}
+            srcSet={srcSet}
+            sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             altFallback={product.name}
             aspectClassName="aspect-[4/3]"
             className="group-hover:[&_img]:scale-[1.02]"
           />
           {has3d ? (
             <span className="absolute top-3 left-3 border border-stone-900/15 bg-white/90 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-stone-800">
-              3D / AR
+              3D Preview
             </span>
           ) : null}
         </div>
@@ -68,7 +78,7 @@ export function ProductCard({
         <p className="mt-2.5 text-xs tabular-nums text-stone-400">
           W {width} × D {depth} × H {height} {unit}
         </p>
-      </button>
+      </Link>
     </article>
   );
 }

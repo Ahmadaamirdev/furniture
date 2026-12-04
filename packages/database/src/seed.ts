@@ -151,6 +151,10 @@ async function main() {
     }
 
     for (const asset of product.assets) {
+      const inspectionJson = asset.inspection
+        ? (asset.inspection as unknown as Prisma.InputJsonValue)
+        : undefined;
+
       await prisma.productAsset.upsert({
         where: { id: asset.id },
         update: {
@@ -165,6 +169,10 @@ async function main() {
           stage: asset.stage,
           isPublic: asset.isPublic,
           checksum: asset.checksum ?? null,
+          inspectionReport: inspectionJson,
+          reviewedBy: asset.reviewedBy ?? null,
+          reviewedAt: asset.reviewedAt ? new Date(asset.reviewedAt) : null,
+          reviewNotes: asset.reviewNotes ?? null,
         },
         create: {
           id: asset.id,
@@ -179,6 +187,10 @@ async function main() {
           stage: asset.stage,
           isPublic: asset.isPublic,
           checksum: asset.checksum ?? null,
+          inspectionReport: inspectionJson,
+          reviewedBy: asset.reviewedBy ?? null,
+          reviewedAt: asset.reviewedAt ? new Date(asset.reviewedAt) : null,
+          reviewNotes: asset.reviewNotes ?? null,
         },
       });
     }

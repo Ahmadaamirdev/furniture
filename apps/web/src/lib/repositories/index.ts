@@ -1,23 +1,34 @@
+import 'server-only';
 import type { CategoryRepository, ProductRepository } from '@furniture/types';
 import {
   SeedCategoryRepository,
   SeedProductRepository,
 } from '@furniture/database/seed';
-import { publicConfig } from '../config';
 import {
   ApiCategoryRepository,
   ApiProductRepository,
 } from './apiProductRepository';
 
-/**
- * Central data-access composition root for the web client.
- * Uses `apps/api` when `VITE_API_BASE_URL` is set; otherwise falls back to
- * the shared seed repository so standalone frontend development stays instant.
- */
-export const productRepository: ProductRepository = publicConfig.apiBaseUrl
-  ? new ApiProductRepository(publicConfig.apiBaseUrl)
-  : new SeedProductRepository();
+export function getStorefrontRepositories(): {
+  productRepository: ProductRepository;
+  categoryRepository: CategoryRepository;
+} {
+  const apiUrl = process.env.STOREFRONT_API_URL ?? process.env.VITE_API_BASE_URL;
+  if (apiUrl?.trim()) {
+    const { origin, pathname } = new URL(apiUrl.trim());
+    return {
+      productRepository: new ApiProductRepository(origin + pathname),
+      categoryRepository: new ApiCategoryRepository(origin + pathname),
+    };
+  }
 
-export const categoryRepository: CategoryRepository = publicConfig.apiBaseUrl
-  ? new ApiCategoryRepository(publicConfig.apiBaseUrl)
-  : new SeedCategoryRepository();
+  const demoMode = process.env.STOREFRONT_DEMO_MODE ?? process.env.VITE_DEMO_MODE;
+  if (process.env.NODE_ENV === 'production' && demoMode !== 'true') {
+    throw new Error('Configure STOREFRONT_API_URL or explicitly enable STOREFRONT_DEMO_MODE.');
+  }
+
+  return {
+    productRepository: new SeedProductRepository(),
+    categoryRepository: new SeedCategoryRepository(),
+  };
+}

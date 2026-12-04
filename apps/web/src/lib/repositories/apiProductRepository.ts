@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type {
   Category,
+  CatalogueCard,
   CategoryRepository,
   PaginatedResult,
   PaginationParams,
@@ -10,12 +11,13 @@ import type {
 } from '@furniture/types';
 import {
   categorySchema,
+  catalogueCardSchema,
   parseWithSchema,
   storefrontProductSchema,
 } from '@furniture/validation';
 
 const paginatedProductsResponseSchema = z.object({
-  items: z.array(storefrontProductSchema),
+  items: z.array(catalogueCardSchema),
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
@@ -41,6 +43,8 @@ async function fetchJson<T>(
 ): Promise<T | null> {
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
   });
 
   if (allowNotFound && response.status === 404) {
@@ -72,11 +76,10 @@ export class ApiProductRepository implements ProductRepository {
   async findMany(
     filter: ProductQueryFilter = {},
     pagination?: PaginationParams,
-  ): Promise<PaginatedResult<StorefrontProduct>> {
+  ): Promise<PaginatedResult<CatalogueCard>> {
     const params = new URLSearchParams();
     if (filter.categorySlug) params.set('categorySlug', filter.categorySlug);
     if (filter.search) params.set('search', filter.search);
-    if (filter.status) params.set('status', filter.status);
     if (filter.arOnly !== undefined) params.set('arOnly', String(filter.arOnly));
     if (filter.sortBy) params.set('sortBy', filter.sortBy);
     if (pagination?.page !== undefined) {
@@ -92,19 +95,36 @@ export class ApiProductRepository implements ProductRepository {
     if (!result) {
       throw new Error('Unexpected empty response from product list endpoint.');
     }
-    return result;
+    return {
+      ...result,
+      items: result.items.map(card => card.thumbnail
+        ? { ...card, thumbnail: { ...card.thumbnail, url: this.mediaUrl(card.thumbnail.url) } }
+        : card),
+    };
   }
 
   async findBySlug(slug: string): Promise<StorefrontProduct | null> {
     const url = `${this.baseUrl}/api/v1/products/${encodeURIComponent(slug)}`;
     const result = await fetchJson(url, singleProductResponseSchema, true);
-    return result ? result.item : null;
+    return result ? this.withMediaUrls(result.item) : null;
   }
 
   async findById(id: string): Promise<StorefrontProduct | null> {
-    // Future dedicated ID endpoint; for now lookup from list/slug if needed.
-    const page = await this.findMany({}, { page: 1, pageSize: 100 });
-    return page.items.find((item) => item.id === id) ?? null;
+    const url = `${this.baseUrl}/api/v1/products/by-id/${encodeURIComponent(id)}`;
+    const result = await fetchJson(url, singleProductResponseSchema, true);
+    return result ? this.withMediaUrls(result.item) : null;
+  }
+
+  private mediaUrl(url: string): string {
+    return url.startsWith('/assets/') ? new URL(url, this.baseUrl).href : url;
+  }
+
+  private withMediaUrls(product: StorefrontProduct): StorefrontProduct {
+    return {
+      ...product,
+      images: product.images.map(image => ({ ...image, url: this.mediaUrl(image.url) })),
+      assets: product.assets.map(asset => ({ ...asset, url: this.mediaUrl(asset.url) })),
+    };
   }
 }
 

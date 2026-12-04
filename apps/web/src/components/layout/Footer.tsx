@@ -1,4 +1,4 @@
-import { publicConfig } from '../lib/config';
+import { publicConfig } from '../../lib/config';
 
 export function Footer() {
   return (
@@ -9,12 +9,12 @@ export function Footer() {
             {publicConfig.appName}
           </p>
           <p>
-            Modular Furniture Catalogue &amp; 3D/AR Foundation · GLB (Web/Android)
-            &amp; USDZ (iOS Quick Look)
+            Architectural Furniture Catalogue · Interactive 3D &amp; 1:1 Scale
+            Mobile AR (Scene Viewer &amp; Quick Look)
           </p>
         </div>
         <p className="text-stone-400">
-          Prototype Foundation — Checkout &amp; Storage Integrations Pending
+          True-to-scale spatial placement for iOS Safari &amp; Android Chrome
         </p>
       </div>
     </footer>

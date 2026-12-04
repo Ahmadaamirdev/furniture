@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import type {
+  AssetInspectionReport,
   Category,
   Product,
   ProductQueryFilter,
   PublicProductAsset,
   StorefrontProduct,
 } from '@furniture/types';
+
+export const MAX_PRICE_CENTS = 2_147_483_647;
 
 export const currencyCodeSchema = z.enum(['USD', 'EUR', 'GBP']);
 
@@ -62,6 +65,50 @@ export const assetPipelineStageSchema = z.enum([
   'ar_ready',
 ]);
 
+export const glbBoundingBoxSchema = z.object({
+  min: z.tuple([z.number(), z.number(), z.number()]),
+  max: z.tuple([z.number(), z.number(), z.number()]),
+  width: z.number().nonnegative(),
+  height: z.number().nonnegative(),
+  depth: z.number().nonnegative(),
+});
+
+export const glbInspectionMetricsSchema = z.object({
+  gltfVersion: z.number().int(),
+  generator: z.string().optional(),
+  meshCount: z.number().int().nonnegative(),
+  materialCount: z.number().int().nonnegative(),
+  nodeCount: z.number().int().nonnegative(),
+  triangleCount: z.number().int().nonnegative(),
+  textureCount: z.number().int().nonnegative(),
+  usesDracoCompression: z.boolean(),
+  minYOffsetMeters: z.number().optional(),
+  boundingBox: glbBoundingBoxSchema.optional(),
+  boundsSpace: z.enum(['scene_world', 'accessor_local']).optional(),
+});
+
+export const usdzInspectionMetricsSchema = z.object({
+  isZipContainer: z.boolean(),
+  fileSizeBytes: z.number().int().nonnegative(),
+  entryCount: z.number().int().nonnegative().optional(),
+  hasRootUsd: z.boolean().optional(),
+  rootUsdFilename: z.string().optional(),
+  isUncompressed: z.boolean().optional(),
+  isAligned64Byte: z.boolean().optional(),
+});
+
+export const assetInspectionReportSchema: z.ZodType<AssetInspectionReport> =
+  z.object({
+    valid: z.boolean(),
+    format: assetFormatSchema,
+    fileSizeBytes: z.number().int().nonnegative(),
+    isPublic: z.boolean(),
+    issues: z.array(z.string()),
+    warnings: z.array(z.string()),
+    glbMetrics: glbInspectionMetricsSchema.optional(),
+    usdzMetrics: usdzInspectionMetricsSchema.optional(),
+  });
+
 export const productAssetSchema = z.object({
   id: z.string().min(1),
   productId: z.string().min(1),
@@ -75,19 +122,39 @@ export const productAssetSchema = z.object({
   stage: assetPipelineStageSchema,
   isPublic: z.boolean(),
   checksum: z.string().min(1).optional(),
+  releaseId: z.string().min(1).optional(),
+  inspection: assetInspectionReportSchema.optional(),
+  reviewedBy: z.string().min(1).optional(),
+  reviewedAt: z.string().min(1).optional(),
+  reviewNotes: z.string().optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
 
 /**
  * Boundary schema for customer-facing 3D assets.
- * Guarantees internal `blender_source` assets cannot cross into public payloads.
+ * Guarantees internal `blender_source` assets, review notes, and unapproved
+ * or non-ready exports cannot cross into public payloads.
  */
-export const publicProductAssetSchema: z.ZodType<PublicProductAsset> =
-  productAssetSchema.extend({
-    format: publicAssetFormatSchema,
-    isPublic: z.literal(true),
-  });
+export const publicProductAssetSchema: z.ZodType<PublicProductAsset> = z.object({
+  id: z.string().min(1),
+  productId: z.string().min(1),
+  variantId: z.string().min(1).optional(),
+  format: publicAssetFormatSchema,
+  storageKey: z.string().min(1),
+  url: z.string(),
+  version: z.number().int().positive(),
+  fileSizeBytes: z.number().int().nonnegative(),
+  status: z.literal('ready'),
+  stage: z.literal('ar_ready'),
+  isPublic: z.literal(true),
+  checksum: z.string().min(1).optional(),
+  releaseId: z.string().min(1).optional(),
+  inspection: assetInspectionReportSchema.optional(),
+  reviewedAt: z.string().min(1).optional(),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+});
 
 export const productVariantSchema = z.object({
   id: z.string().min(1),
@@ -174,7 +241,6 @@ export const productSortOptionSchema = z.enum([
 export const productQueryFilterSchema: z.ZodType<ProductQueryFilter> = z.object({
   categorySlug: z.string().min(1).optional(),
   search: z.string().trim().max(120).optional(),
-  status: productStatusSchema.optional(),
   arOnly: z.boolean().optional(),
   sortBy: productSortOptionSchema.optional(),
 });
@@ -185,32 +251,86 @@ export const createProductVariantInputSchema = z.object({
   material: z.string().trim().min(1).max(120),
   finish: z.string().trim().min(1).max(120),
   colorHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  priceCents: z.number().int().nonnegative(),
+  priceCents: z.number().int().nonnegative().max(MAX_PRICE_CENTS),
   currency: currencyCodeSchema,
+  isDefault: z.boolean().optional(),
+  dimensionsOverride: productDimensionsSchema.optional(),
 });
+
+export const updateProductVariantInputSchema = z.object({
+  sku: z.string().trim().min(2).max(64).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
+  material: z.string().trim().min(1).max(120).optional(),
+  finish: z.string().trim().min(1).max(120).optional(),
+  colorHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  priceCents: z.number().int().nonnegative().max(MAX_PRICE_CENTS).optional(),
+  currency: currencyCodeSchema.optional(),
+  isDefault: z.boolean().optional(),
+  dimensionsOverride: productDimensionsSchema.nullable().optional(),
+});
+
+const slugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(120)
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Slug may only contain lowercase letters, numbers, and single hyphens.',
+  );
 
 export const createProductInputSchema = z.object({
   sku: z.string().trim().min(2).max(64),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(120)
-    .regex(/^[a-z0-9-]+$/, 'Slug may only contain lowercase letters, numbers, and hyphens.'),
+  slug: slugSchema,
   name: z.string().trim().min(2).max(160),
   subtitle: z.string().trim().min(2).max(200),
   description: z.string().trim().min(10).max(4000),
   categoryId: z.string().min(1),
-  priceCents: z.number().int().nonnegative(),
+  priceCents: z.number().int().nonnegative().max(MAX_PRICE_CENTS),
   currency: currencyCodeSchema,
   status: productStatusSchema.optional(),
   dimensions: productDimensionsSchema,
-  metadata: productMetadataSchema,
+  metadata: productMetadataSchema.extend({
+    materials: z
+      .array(z.string().trim().min(1))
+      .min(1, 'At least one primary material is required.'),
+  }),
   initialVariant: createProductVariantInputSchema,
+});
+
+export const updateProductInputSchema = z.object({
+  sku: z.string().trim().min(2).max(64).optional(),
+  slug: slugSchema.optional(),
+  name: z.string().trim().min(2).max(160).optional(),
+  subtitle: z.string().trim().min(2).max(200).optional(),
+  description: z.string().trim().min(10).max(4000).optional(),
+  categoryId: z.string().min(1).optional(),
+  priceCents: z.number().int().nonnegative().max(MAX_PRICE_CENTS).optional(),
+  currency: currencyCodeSchema.optional(),
+  dimensions: productDimensionsSchema.optional(),
+  metadata: productMetadataSchema.optional(),
 });
 
 export const updateProductStatusSchema = z.object({
   status: productStatusSchema,
+});
+
+export const updateProductImageInputSchema = z.object({
+  variantId: z.string().min(1).nullable().optional(),
+  role: imageRoleSchema.optional(),
+  alt: z.string().trim().min(1).max(240).optional(),
+  sortOrder: z.number().int().nonnegative().optional(),
+});
+
+export const reorderImagesInputSchema = z.object({
+  orderedImageIds: z.array(z.string().min(1)).min(1),
+});
+
+export const approveProductAssetInputSchema = z.object({
+  approved: z.boolean(),
+  releaseId: z.string().trim().min(1).max(80).regex(/^[a-zA-Z0-9_-]+$/).optional(),
+  reviewedBy: z.string().trim().min(1).max(120),
+  reviewNotes: z.string().trim().max(1000).optional(),
 });
 
 export const registerProductAssetSchema = z.object({
@@ -225,6 +345,11 @@ export const registerProductAssetSchema = z.object({
   stage: assetPipelineStageSchema,
   isPublic: z.boolean(),
   checksum: z.string().min(1).optional(),
+  releaseId: z.string().min(1).optional(),
+  inspection: assetInspectionReportSchema.optional(),
+  reviewedBy: z.string().min(1).optional(),
+  reviewedAt: z.string().min(1).optional(),
+  reviewNotes: z.string().optional(),
 });
 
 export const registerProductImageSchema = z.object({
@@ -237,4 +362,15 @@ export const registerProductImageSchema = z.object({
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   sortOrder: z.number().int().nonnegative(),
+});
+
+const cardDimensions = productDimensionsSchema.pick({ width: true, depth: true, height: true, unit: true });
+export const catalogueCardSchema = z.object({
+  id: z.string(), slug: slugSchema, name: z.string(), subtitle: z.string(),
+  categoryId: z.string(), currency: currencyCodeSchema, priceCents: z.number().int(),
+  dimensions: cardDimensions, thumbnail: productImageSchema.optional(), hasModel: z.boolean(),
+});
+export const studioProductRowSchema = catalogueCardSchema.omit({ slug: true, subtitle: true, thumbnail: true, hasModel: true }).extend({
+  sku: z.string(), status: productStatusSchema, photoCount: z.number().int(),
+  assets: z.array(productAssetSchema.pick({format: true, isPublic: true, status: true, stage: true})),
 });

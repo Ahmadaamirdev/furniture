@@ -1,6 +1,8 @@
 import { createPublicConfig } from '@furniture/config';
 
-const parsed = createPublicConfig(import.meta.env);
+const parsed = createPublicConfig(
+  (import.meta as ImportMeta & { readonly env?: Record<string, unknown> }).env ?? {},
+);
 
 export const adminConfig = {
   ...parsed,

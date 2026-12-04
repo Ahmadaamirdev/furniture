@@ -1,21 +1,14 @@
 import type {
   AssetFormat,
+  AssetInspectionReport,
   DimensionUnit,
+  GlbInspectionMetrics,
   ProductDimensions,
   StorageProviderKind,
+  UsdzInspectionMetrics,
 } from '@furniture/types';
-import { inspectGlbBytes, type GlbInspectionMetrics } from './glbInspector';
+import { inspectGlbBytes } from './glbInspector';
 import { inspectUsdzBytes } from './usdzInspector';
-
-export interface AssetInspectionReport {
-  readonly valid: boolean;
-  readonly format: AssetFormat;
-  readonly fileSizeBytes: number;
-  readonly isPublic: boolean;
-  readonly issues: readonly string[];
-  readonly warnings: readonly string[];
-  readonly glbMetrics?: GlbInspectionMetrics;
-}
 
 export interface ValidateAssetOptions {
   readonly format: AssetFormat;
@@ -165,6 +158,7 @@ export function validate3dAssetUpload({
   }
 
   let glbMetrics: GlbInspectionMetrics | undefined;
+  let usdzMetrics: UsdzInspectionMetrics | undefined;
 
   if (format === 'glb') {
     try {
@@ -203,7 +197,12 @@ export function validate3dAssetUpload({
     }
   } else if (format === 'usdz') {
     try {
-      inspectUsdzBytes(bytes);
+      usdzMetrics = inspectUsdzBytes(bytes);
+      if (usdzMetrics.isAligned64Byte === false) {
+        warnings.push(
+          'USDZ data offsets are not 64-byte aligned; Apple AR Quick Look recommends 64-byte alignment via usdzip/Reality Converter.',
+        );
+      }
     } catch (err) {
       issues.push(err instanceof Error ? err.message : 'Invalid USDZ file.');
     }
@@ -217,5 +216,6 @@ export function validate3dAssetUpload({
     issues,
     warnings,
     glbMetrics,
+    usdzMetrics,
   };
 }

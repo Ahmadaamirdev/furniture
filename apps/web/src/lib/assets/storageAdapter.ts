@@ -3,6 +3,6 @@ import { createAssetStorageAdapter } from '@furniture/storage';
 import { publicConfig } from '../config';
 
 export const assetStorage: AssetStorageAdapter = createAssetStorageAdapter({
-  provider: 'local',
+  provider: publicConfig.storageProvider,
   assetBaseUrl: publicConfig.assetBaseUrl,
 });

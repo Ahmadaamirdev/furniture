@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { DomainError } from '@furniture/validation';
 import type { ApiDependencies } from './container';
 import { createApiDependencies } from './container';
 import { createAdminProductRoutes } from './routes/adminProducts';
@@ -13,15 +15,30 @@ export function createApiApp(
 ): Hono {
   const app = new Hono();
 
+  const allowedOrigins = Array.from(
+    new Set(
+      deps.config.nodeEnv === 'production'
+        ? [deps.config.publicAppUrl, deps.config.adminAppUrl]
+        : [
+            deps.config.publicAppUrl,
+            deps.config.adminAppUrl,
+            'http://localhost:5173',
+            'http://localhost:5174',
+          ],
+    ),
+  );
+
+  app.use('*', async (c, next) => {
+    const requestId = c.req.header('X-Request-Id') || randomUUID();
+    c.header('X-Request-Id', requestId);
+    c.header('X-Content-Type-Options', 'nosniff');
+    await next();
+  });
+
   app.use(
-    '/health',
+    '/health*',
     cors({
-      origin: [
-        deps.config.publicAppUrl,
-        deps.config.adminAppUrl,
-        'http://localhost:5173',
-        'http://localhost:5174',
-      ],
+      origin: allowedOrigins,
       allowMethods: ['GET', 'OPTIONS'],
     }),
   );
@@ -29,14 +46,9 @@ export function createApiApp(
   app.use(
     '/api/*',
     cors({
-      origin: [
-        deps.config.publicAppUrl,
-        deps.config.adminAppUrl,
-        'http://localhost:5173',
-        'http://localhost:5174',
-      ],
-      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization'],
+      origin: allowedOrigins,
+      allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
     }),
   );
 
@@ -44,16 +56,30 @@ export function createApiApp(
     '/assets/*',
     cors({
       origin: '*',
-      allowMethods: ['GET', 'OPTIONS'],
+      allowMethods: ['GET', 'HEAD', 'OPTIONS'],
     }),
   );
 
   app.onError((err, c) => {
-    console.error('[api] unhandled error:', err);
+    const requestId = c.res.headers.get('X-Request-Id') ?? 'unknown';
+    if (err instanceof DomainError) {
+      return c.json(
+        {
+          error: err.code.toLowerCase(),
+          message: err.message,
+          issues: err.issues,
+          requestId,
+        },
+        err.httpStatus as 400 | 403 | 404 | 409 | 422,
+      );
+    }
+
+    console.error(`[api] unhandled error (requestId=${requestId}):`, err);
     return c.json(
       {
         error: 'internal_error',
         message: 'An unexpected error occurred while processing the request.',
+        requestId,
       },
       500,
     );
