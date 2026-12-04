@@ -1,0 +1,39 @@
+# Implementation Progress
+
+**Project:** Atelier Nord — Branded Furniture Catalogue & Spatial AR Platform  
+**Baseline Commit:** `2764b98`  
+**Completed:** 2026-12-03
+
+---
+
+## Task Status Overview
+
+| Task ID | Phase | Original Issue | Audit Result | Implementation Status | Notes |
+|---|---|---|---|---|---|
+| T01 | Phase 1 | F01–F02: Open Studio API & public draft leak | Not implemented | Verified | Mandatory constant-time bearer auth, fail-closed prod startup, removed public `status` filter, public boundary strips non-ready/unapproved assets |
+| T02 | Phase 1 | F03–F04, F17: Unbounded upload buffering, trusted image MIME/SVG, R2 private fallback | Partially implemented | Verified | Pre-read byte stream limit + concurrency/timeout, magic-byte raster decode + canonical MIME/ext, SVG upload blocked, strict private R2 bucket, Range streaming `/assets/*` |
+| T03 | Phase 1 | R06–R07, F06: Wrong GLB on chair/credenza, bad variant/version selection | Not implemented | Verified | Withdrew bench GLB from Lille Chair & Kanso Credenza, highest-version & strict variant/base asset selection, GLB/USDZ finish alignment |
+| T04 | Phase 1 | F05, F17–F18: Non-atomic asset upload, unchecked `variantId`, orphan storage | Not implemented | Verified | Variant ownership checks, `@@unique([productId, format, version])`, transactional reservation, checksum dedup, staging->approval promotion, safe retirement & storage cleanup |
+| T05 | Phase 1 | F07–F08, F12, F16: Publish incomplete items, inconsistent seed/Prisma errors, mapper crashes | Not implemented | Verified | Shared `evaluatePublicationReadiness` policy, `DomainError` (400/404/409/422), resilient mappers & integrity audit, continuous `CreateProductForm` slug & non-fake inputs |
+| T06 | Phase 2 | R02–R04: Incomplete Studio editing, variants, photo replacement/ordering | Partially implemented | Verified | Product edit (`PATCH`), variant CRUD, deterministic primary replacement, image reorder/promote/variant-sync, idempotent SKU import (`POST /import`); client SKU inventory remains external |
+| T07 | Phase 2 | R02, F09–F10: Missing storefront pagination, URL filter state, query parity | Partially implemented | Verified | URL-synced pagination/filters, `ProductGrid` pagination bar, Prisma material/variant search + deterministic `id` tie-break |
+| T08 | Phase 2 | R05–R08, R14: Mesh-local GLB bounds, weak USDZ check, no approval workflow | Partially implemented | Verified | World/scene-space GLB bounds + primitive mode triangle counts, ZIP Central Directory + USD root + STORE + 64B alignment checks, persisted inspection & Studio approval gate |
+| T09 | Phase 2 | R10, R12–R14: Capability/asset mismatch, WebXR before Scene Viewer, buried AR CTA | Partially implemented | Verified | Scene Viewer priority (`scene-viewer quick-look webxr`), capability+asset+config alignment, visible mobile CTA (`rel="ar"` iOS + Android CTA) & `ar-status` failure recovery |
+| T10 | Phase 2 | R11, F19: QR drops variant, encodes localhost, missing modal a11y | Partially implemented | Verified | Variant-preserving canonical HTTPS QR URL (`buildArShareUrl`), guarded route decoding, Escape/focus-trap/focus-return/Copy in `ArQrModal` |
+| T11 | Phase 3 | F10–F11: Race conditions, sticky media errors, broken viewer retry listeners | Not implemented | Verified | Monotonic request sequence guards, search debounce, URL-keyed `ResponsiveImage` error state, fixed `ProductViewer`/`StudioViewer` retry listeners & `cameraOrbit` reset |
+| T12 | Phase 3 | F10, F12: Keystroke auth fetches, swallowed errors, lost inspection state | Not implemented | Verified | Explicit Studio Sign-In form, per-row mutation state & error display, persisted inspections, file reset on product switch, Zod-validated admin client |
+| T13 | Phase 3 | R18: Commercial handoff scope | Pending / Optional | Not Applicable | No client-approved checkout/enquiry scope; preserved catalogue-only boundary per instructions |
+| T14 | Phase 5 | F09, F14, F16: Heavy initial bundle (~1.4 MB), heavy list DTO, unresized images | Not implemented | Verified | Lazy-loaded `ProductViewerSection`, `StudioViewer`, and `ArQrModal` (web main JS 1,433.52 kB -> 341.44 kB), `/by-id/:id` lookup, image `srcSet`/sizing, shared base mapper |
+| T15 | Phase 4 | R01, F13: Missing UI CSS (`animate-spin`), keyboard/a11y & mobile responsiveness | Partially implemented | Verified | Fixed `@source "../../../../packages/ui/src"`, `<a>` product cards, WAI-ARIA tabs/panels + Arrow keys, wrapped Studio header, `prefers-reduced-motion`, clean brand footer |
+| T16 | Phase 5 | R15–R17, F04, F08, F15: Missing Vercel rewrites, silent demo fallback, false health | Not implemented | Verified | `apps/web/vercel.json`, `apps/admin/vercel.json`, strict prod config validation, `/health/live` & `/health/ready`, prod CORS tightening |
+| T17 | Phase 5 | F15–F16: `tsx` start, Node engine mismatch, missing `zod` deps, no Prisma migrations | Not implemented | Verified | Compiled API build (`apps/api/dist/server.mjs`), Node `>=20.19.0`, explicit `zod` deps, initial Prisma migration SQL + `repairLegacyAssets.ts`, updated `README.md` |
+| T18 | Phase 6 | All phases: Zero automated tests | Not implemented | Verified | Automated test suite (`tests/*.test.ts`) + CI workflow (`.github/workflows/ci.yml`), verified with 10/10 passing test suites + browser E2E check |
+| T19 | Phase 6 | R02, R07–R17: Staging & physical device sign-off | Blocked (External) | Blocked | Local backup/restore script (`verify-backup-restore.mjs`), compiled server rehearsal, and browser E2E completed; live Vercel/Neon/R2 deployment, real client catalog/3D models, and physical iPhone/Android AR sign-off require external infrastructure & devices |
+
+---
+
+## Detailed Task Log
+
+- **Phase 1 (T01–T05):** Modified `packages/types/src/{product,repository,storage}.ts`, `packages/validation/src/{env,policy,product,index}.ts`, `packages/config/src/env.ts`, `packages/storage/src/{policy,upload}.ts`, `packages/3d/src/{glbInspector,usdzInspector,imageInspector,validation,index}.ts`, `packages/database/{prisma/schema.prisma,src/mappers.ts,src/prismaRepositories.ts,src/prismaAdminRepository.ts,src/seedData.ts,src/seedRepository.ts,src/seed.ts}`, `apps/api/src/{app,container,routes/adminProducts,routes/assets,routes/health,routes/products}.ts`, `apps/admin/src/features/catalog/CreateProductForm.tsx`, and `apps/web/src/lib/assets/assetSelector.ts`. Verified via `tests/phase1-security-and-pipeline.test.ts` (6/6 passing).
+- **Phase 2–4 (T06–T12, T15):** Modified `apps/admin/src/{app/AdminApp,components/StudioViewer,features/assets/AssetPipelinePanel,features/catalog/ProductEditorForm,features/catalog/ProductListTable,lib/apiClient}.tsx|ts` and `apps/web/src/{app/App,app/Footer,app/NavigationHeader,components/viewer/ProductViewer,components/viewer/model-viewer.d,features/ar/ArLaunchPanel,features/ar/ArQrModal,features/ar/arShareUrl,features/ar/useArCapabilities,features/categories/CategoryFilterBar,features/products/ProductCard,features/products/ProductDetailView,features/products/ProductGallery,features/products/ProductGrid,features/viewer/ProductViewerSection,hooks/useCatalogue,hooks/useProductDetail,hooks/useRoute,styles/globals,types/index}.tsx|ts|css`, plus `packages/ui/src/ResponsiveImage.tsx`. Verified via `tests/phase2-workflows-and-routing.test.ts` and headless Chrome browser verification.
+- **Phase 5–6 (T14, T16–T19):** Added `apps/web/vercel.json`, `apps/admin/vercel.json`, `apps/api/scripts/build.mjs`, `packages/database/prisma/migrations/20261203000000_init/migration.sql`, `packages/database/src/repairLegacyAssets.ts`, `packages/database/scripts/verify-backup-restore.mjs`, `.github/workflows/ci.yml`, updated `.env.example`, `README.md`, `eslint.config.mjs`, and `package.json` manifests. Verified compiled `apps/api/dist/server.mjs` live HTTP routes and production Vite builds.
