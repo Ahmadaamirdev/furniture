@@ -1,11 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useArCapabilities } from '../ar/useArCapabilities';
+import { publicConfig } from '../../lib/config';
 import { LoadingSpinner } from '@furniture/ui';
 
 const DemoViewer = dynamic(
-  () => import('./CompressedDemoViewer').then(module => module.CompressedDemoViewer),
+  () => import('./DemoModelViewer').then(module => module.DemoModelViewer),
   {
     ssr: false,
     loading: () => (
@@ -21,10 +23,34 @@ export interface DemoModel {
   readonly title: string;
   readonly url: string;
   readonly usdzUrl: string;
+  readonly posterUrl: string;
+}
+
+function sceneViewerUrl(model: DemoModel) {
+  const file = encodeURIComponent(new URL(model.url, window.location.origin).href);
+  const fallbackUrl = new URL(window.location.href);
+  fallbackUrl.hash = 'preview-' + model.id;
+  const fallback = encodeURIComponent(fallbackUrl.href);
+  return `intent://arvr.google.com/scene-viewer/1.0?file=${file}&mode=ar_preferred#Intent;scheme=https;package=com.google.android.googlequicksearchbox;S.browser_fallback_url=${fallback};end;`;
 }
 
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
   const [selected, setSelected] = useState<DemoModel | null>(null);
+  const [interactive, setInteractive] = useState(false);
+  const { supportsArQuickLook } = useArCapabilities();
+  const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+  useEffect(() => {
+    function restoreFallback() {
+      const model = models.find(item => window.location.hash === '#preview-' + item.id);
+      if (model) {
+        setSelected(model);
+        setInteractive(false);
+      }
+    }
+    restoreFallback();
+    window.addEventListener('hashchange', restoreFallback);
+    return () => window.removeEventListener('hashchange', restoreFallback);
+  }, [models]);
   const previewRef = useRef<HTMLElement>(null);
 
   return (
@@ -37,6 +63,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               aria-pressed={selected?.id === model.id}
               aria-controls="demo-preview"
               onClick={() => {
+                setInteractive(false);
                 setSelected(model);
                 if (window.matchMedia('(max-width: 767px)').matches) {
                   previewRef.current?.scrollIntoView({ block: 'start' });
@@ -57,7 +84,30 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
         className="scroll-mt-20"
       >
         {selected ? (
-          <DemoViewer key={selected.id} title={selected.title} url={selected.url} usdzUrl={selected.usdzUrl} />
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {publicConfig.enableAr && supportsArQuickLook && (
+                <a rel="ar" href={selected.usdzUrl} aria-label="View in your room"
+                  className="inline-flex min-h-11 items-center bg-stone-900 px-4 text-sm text-white after:content-[attr(aria-label)]">
+                  <img alt="" src={selected.posterUrl} width="1" height="1" />
+                </a>
+              )}
+              {publicConfig.enableAr && isAndroid && (
+                <a href={sceneViewerUrl(selected)}
+                  className="inline-flex min-h-11 items-center bg-stone-900 px-4 text-sm text-white">
+                  View in your room
+                </a>
+              )}
+              <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
+                onClick={() => setInteractive(!interactive)}>
+                {interactive ? 'Show photo' : 'Explore in 3D'}
+              </button>
+            </div>
+            {interactive ? <DemoViewer key={selected.id} model={selected} /> : (
+              <img src={selected.posterUrl} alt={selected.title} width="720" height="540"
+                className="aspect-[4/3] w-full border border-stone-300 bg-[#F3F0EB] object-contain" />
+            )}
+          </div>
         ) : (
           <div className="grid aspect-[4/3] min-h-64 place-items-center border border-stone-300 bg-[#F3F0EB] p-6 text-center text-sm text-stone-600">
             Select a demo to load its 3D model.
