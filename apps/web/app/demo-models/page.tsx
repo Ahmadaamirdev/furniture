@@ -6,38 +6,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const cdn = 'https://res.cloudinary.com/nol4eyyl/raw/upload';
+const cdn = 'https://res.cloudinary.com/wtnv6tyq/raw/upload/models';
 // Temporary fixtures for checking 3D and AR without publishing catalogue assets.
 const demoModels: readonly DemoModel[] = [
   {
-    id: 'DISD-TB210',
-    title: 'Triangular Hydraulic Breaker',
-    url: `${cdn}/v1789235002/disd_assets/tripo_pbr_model_4be6fa61-73bb-4da0-b263-fd93bf51e0cc_meshopt_ktx2.glb`,
+    id: 'demo-model-1',
+    title: 'Demo Model 1',
+    url: `${cdn}/tripo_pbr_model_934c989f-ef03-4f9c-9733-be46675b020b_meshopt.glb`,
   },
   {
-    id: 'DISD-FL500-4WD',
-    title: 'Heavy-Duty All-Terrain Forklift',
-    url: `${cdn}/v1789235018/disd_assets/tripo_pbr_model_ee9cdc69-76a0-42b8-8eea-c47ed3342c9a_meshopt_ktx2.glb`,
-  },
-  {
-    id: 'DISD-VC80',
-    title: 'High-Frequency Vibrating Compactor',
-    url: `${cdn}/v1789235019/disd_assets/tripo_pbr_model_003af8d7-9e6e-4ee6-a122-b9971804e582_meshopt_ktx2.glb`,
-  },
-  {
-    id: 'DISD-EX360HD',
-    title: 'Heavy Crawler Hydraulic Excavator',
-    url: `${cdn}/v1789235021/disd_assets/tripo_pbr_model_056f077c-e0e5-4fc8-9e06-1e2d0d78fbd2_meshopt_ktx2.glb`,
-  },
-  {
-    id: 'DISD-WG360',
-    title: 'Industrial Hydraulic Wood & Stone Grapple',
-    url: `${cdn}/v1789235022/disd_assets/tripo_pbr_model_67a24335-d80a-4bef-978a-3c607204e711_meshopt_ktx2.glb`,
-  },
-  {
-    id: 'base-model',
-    title: 'Base Model',
-    url: `${cdn}/v1789133433/disd_assets/tripo_base_model_384f6ea7-7cd5-40dd-8e0f-d5c22654ab44_meshopt_v2.glb`,
+    id: 'demo-model-2',
+    title: 'Demo Model 2',
+    url: `${cdn}/tripo_pbr_model_5f92aca0-452b-440e-a879-34a03a29e54d_meshopt.glb`,
   },
 ];
 
