@@ -4,9 +4,10 @@ interface Props {
   url: string;
   nativeUrl: string;
   allowResize: boolean;
+  measurements?: string;
 }
 
-export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
+export function AndroidRoomButton({ url, nativeUrl, allowResize, measurements }: Props) {
   const [supported, setSupported] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,7 +73,7 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
         loading = false;
         window.clearTimeout(timer);
         setMessage(text);
-      });
+      }, measurements);
     } catch (error) {
       if (controller.signal.aborted) return;
       const denied = error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name);
@@ -94,7 +95,10 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
       <a className="underline" href={nativeUrl}>Open Android AR</a></p>}
     <div ref={overlay} hidden={!presenting} className="fixed inset-0 z-50 bg-transparent">
       <div ref={surface} className="absolute inset-0 touch-none" />
-      <p role="status" className="pointer-events-none absolute inset-x-4 bottom-8 bg-black/75 p-3 text-center text-sm text-white">{message}</p>
+      <div className="pointer-events-none absolute inset-x-4 bottom-8 space-y-1 bg-black/75 p-3 text-center text-sm text-white">
+        {measurements && <p className="font-medium">{measurements}</p>}
+        <p role="status">{message}</p>
+      </div>
       <button type="button" className="absolute right-4 top-6 bg-black/75 px-4 py-3 text-white"
         onClick={() => void sessionRef.current?.end().catch(() => {})}>Exit AR</button>
     </div>

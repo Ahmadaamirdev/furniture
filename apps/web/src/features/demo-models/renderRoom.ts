@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { floorDrag, pinchScale, twistYaw } from './roomGestures';
 
 export async function renderRoom(session: XRSession, surface: HTMLElement, url: string,
-  allowResize: boolean, signal: AbortSignal, status: (message: string) => void) {
+  allowResize: boolean, signal: AbortSignal, status: (message: string) => void, measurements?: string) {
   signal.throwIfAborted();
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   const scene = new THREE.Scene();
@@ -91,7 +91,7 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
       const pose = frame.getHitTestResults(hits)[0]?.getPose(space);
       const matrix = pose?.transform.matrix;
       const nextValid = Boolean(matrix && matrix[5]! > 0.9);
-      if (nextValid !== validFloor) status(nextValid ? (allowResize ? 'Tap to place here.' : footprintLabel + '. Tap to place here.') : 'Aim at a clear patch of floor.');
+      if (nextValid !== validFloor) status(nextValid ? (allowResize || measurements ? 'Tap to place here.' : footprintLabel + '. Tap to place here.') : 'Aim at a clear patch of floor.');
       validFloor = nextValid;
       marker.visible = validFloor;
       if (validFloor && matrix) {
@@ -119,7 +119,9 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
         furniture.rotation.y = Math.atan2(origin.x - floor.x, origin.z - floor.z);
       }
       furniture.visible = true;
-      status(allowResize ? 'Drag to move. Twist to rotate. Pinch to resize.' : footprintLabel + '. Actual size locked. Drag to move. Twist to rotate.');
+      const fixedSizeHint = 'Actual size locked. Drag to move. Twist to rotate.';
+      status(allowResize ? 'Drag to move. Twist to rotate. Pinch to resize.'
+        : measurements ? fixedSizeHint : footprintLabel + '. ' + fixedSizeHint);
     }
     surface.setPointerCapture(event.pointerId);
     touchPoints.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));

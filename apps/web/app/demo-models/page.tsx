@@ -6,8 +6,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const cdn = 'https://res.cloudinary.com/wtnv6tyq/raw/upload';
-
 // Temporary fixtures for checking 3D and AR without publishing catalogue assets.
 const demoModels: readonly DemoModel[] = [
   {
@@ -21,17 +19,17 @@ const demoModels: readonly DemoModel[] = [
   {
     id: 'demo-model-1',
     title: 'Two-seater sofa',
-    dimensionsCm: { width: 185, depth: 75.8, height: 73.2 },
-    usdzUrl: '/assets/demo-ar/model-1.usdz?v=2',
-    url: `${cdn}/v1796490611/models/tripo_pbr_model_934c989f-ef03-4f9c-9733-be46675b020b_meshopt.glb`,
+    dimensionsCm: { width: 220, depth: 90, height: 85, seatHeight: 45, armrestHeight: 60 },
+    usdzUrl: '/assets/demo-ar/model-1-fixed.usdz',
+    url: '/assets/demo-ar/model-1-fixed.glb',
     posterUrl: '/assets/demo-ar/model-1.jpg',
   },
   {
     id: 'demo-model-2',
     title: 'Mid-century armchair',
-    dimensionsCm: { width: 78.7, depth: 85.6, height: 90 },
-    usdzUrl: '/assets/demo-ar/model-2.usdz?v=2',
-    url: `${cdn}/v1796490617/models/tripo_pbr_model_5f92aca0-452b-440e-a879-34a03a29e54d_meshopt.glb`,
+    dimensionsCm: { width: 80, depth: 85, height: 90, seatHeight: 45, armrestHeight: 60 },
+    usdzUrl: '/assets/demo-ar/model-2-fixed.usdz',
+    url: '/assets/demo-ar/model-2-fixed.glb',
     posterUrl: '/assets/demo-ar/model-2.jpg',
   },
 ];

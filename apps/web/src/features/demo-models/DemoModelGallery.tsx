@@ -23,7 +23,7 @@ const DemoViewer = dynamic(
 export interface DemoModel {
   readonly id: string;
   readonly title: string;
-  readonly dimensionsCm?: { width: number; depth: number; height: number };
+  readonly dimensionsCm?: { width: number; depth: number; height: number; seatHeight?: number; armrestHeight?: number };
   readonly url: string;
   readonly usdzUrl: string;
   readonly posterUrl: string;
@@ -58,6 +58,14 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
     return () => window.removeEventListener('hashchange', restoreFallback);
   }, [models]);
   const previewRef = useRef<HTMLElement>(null);
+  const dimensions = selected?.dimensionsCm;
+  const measurements = dimensions && [
+    `Width ${dimensions.width} cm`,
+    `Height ${dimensions.height} cm`,
+    `Depth ${dimensions.depth} cm`,
+    ...(dimensions.seatHeight === undefined ? [] : [`Seat height ${dimensions.seatHeight} cm`]),
+    ...(dimensions.armrestHeight === undefined ? [] : [`Armrest height ${dimensions.armrestHeight} cm`]),
+  ].join(' · ');
 
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_2fr]">
@@ -92,9 +100,9 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
       >
         {selected ? (
           <div className="space-y-3">
-            {selected.dimensionsCm && (
+            {measurements && (
               <p className="text-sm font-medium text-stone-800">
-                Dimensions: Length {selected.dimensionsCm.width} cm × Width {selected.dimensionsCm.depth} cm × Height {selected.dimensionsCm.height} cm
+                {measurements}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -102,7 +110,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
                 <AppleRoomLink key={selected.id} model={selected} allowResize={false} />
               )}
               {publicConfig.enableAr && isAndroid && (
-                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={false} nativeUrl={sceneViewerUrl(selected, false)} />
+                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={false} measurements={measurements} nativeUrl={sceneViewerUrl(selected, false)} />
               )}
               <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
                 onClick={() => setInteractive(!interactive)}>
