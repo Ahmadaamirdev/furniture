@@ -40,7 +40,6 @@ function sceneViewerUrl(model: DemoModel, allowResize: boolean) {
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
   const [selected, setSelected] = useState<DemoModel | null>(null);
   const [nativeUnavailable, setNativeUnavailable] = useState(false);
-  const [allowResize, setAllowResize] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const { supportsArQuickLook } = useArCapabilities();
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
@@ -71,7 +70,6 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               aria-controls="demo-preview"
               onClick={() => {
                 setNativeUnavailable(false);
-                setAllowResize(false);
                 setInteractive(false);
                 setSelected(model);
                 if (window.matchMedia('(max-width: 767px)').matches) {
@@ -95,16 +93,16 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
         {selected ? (
           <div className="space-y-3">
             {selected.dimensionsCm && (
-              <p className="text-sm text-stone-700">
-                Actual size: {selected.dimensionsCm.width} cm wide × {selected.dimensionsCm.depth} cm deep × {selected.dimensionsCm.height} cm high
+              <p className="text-sm font-medium text-stone-800">
+                Dimensions: Length {selected.dimensionsCm.width} cm × Width {selected.dimensionsCm.depth} cm × Height {selected.dimensionsCm.height} cm
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               {publicConfig.enableAr && supportsArQuickLook && (
-                <AppleRoomLink key={selected.id} model={selected} allowResize={allowResize} />
+                <AppleRoomLink key={selected.id} model={selected} allowResize={false} />
               )}
               {publicConfig.enableAr && isAndroid && (
-                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={allowResize} nativeUrl={sceneViewerUrl(selected, allowResize)} />
+                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={false} nativeUrl={sceneViewerUrl(selected, false)} />
               )}
               <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
                 onClick={() => setInteractive(!interactive)}>
@@ -112,13 +110,9 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               </button>
             </div>
             {publicConfig.enableAr && (supportsArQuickLook || isAndroid) && (
-              <div className="space-y-1 text-sm text-stone-700">
-                <label className="inline-flex min-h-11 items-center gap-2">
-                  <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
-                  Allow pinch to resize in AR
-                </label>
-                <p>Drag with one finger to move along the floor. Twist with two fingers to rotate. {allowResize ? 'Pinch with two fingers to resize.' : 'Actual size is locked for checking fit.'}</p>
-              </div>
+              <p className="text-sm text-stone-700">
+                Drag with one finger to move along the floor. Twist with two fingers to rotate. Actual size is locked for checking fit.
+              </p>
             )}
             {nativeUnavailable && (
               <aside className="fixed right-3 top-4 z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-stone-900 p-4 text-sm text-white shadow-lg">
