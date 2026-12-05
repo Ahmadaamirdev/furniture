@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "test": "tsx --test tests/*.test.ts",
     "preview": "npm --workspace=@furniture/web run preview",
+    "postinstall": "npm run db:generate",
     "db:generate": "npm --workspace=@furniture/database run prisma:generate",
     "db:push": "npm --workspace=@furniture/database run db:push",
     "db:seed": "npm --workspace=@furniture/database run db:seed",

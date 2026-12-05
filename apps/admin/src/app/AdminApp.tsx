@@ -402,7 +402,7 @@ export function AdminApp() {
         ) : loadError ? (
           <ErrorState
             title="Studio API Unavailable"
-            message={`${loadError} (Expected API at ${adminConfig.apiBaseUrl})`}
+            message={`${loadError} (Expected API at ${adminConfig.apiBaseUrl || 'same-origin /api'})`}
             action={
               <Button
                 variant="outline"

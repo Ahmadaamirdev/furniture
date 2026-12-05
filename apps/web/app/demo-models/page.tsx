@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const cdn = 'https://res.cloudinary.com/wtnv6tyq/raw/upload/models';
 // Temporary fixtures for checking 3D and AR without publishing catalogue assets.
 const demoModels: readonly DemoModel[] = [
   {
@@ -14,17 +13,24 @@ const demoModels: readonly DemoModel[] = [
     title: 'Sample sofa · 210 × 90 × 85 cm',
     url: '/assets/models/sample-sofa.glb',
     usdzUrl: '/assets/models/sample-sofa.usdz',
-    dimensions: { width: 210, depth: 90, height: 85, unit: 'cm' },
+    dimensionsCm: { width: 210, depth: 90, height: 85 },
+    posterUrl: '/assets/images/sample-sofa.png',
   },
   {
     id: 'demo-model-1',
-    title: 'Demo Model 1',
-    url: `${cdn}/tripo_pbr_model_934c989f-ef03-4f9c-9733-be46675b020b_meshopt.glb`,
+    title: 'Two-seater sofa',
+    dimensionsCm: { width: 185, depth: 90, height: 85 },
+    usdzUrl: '/assets/demo-ar/model-1.usdz?size=185x90x85',
+    url: '/assets/demo-ar/model-1.glb?size=185x90x85',
+    posterUrl: '/assets/demo-ar/model-1.jpg',
   },
   {
     id: 'demo-model-2',
-    title: 'Demo Model 2',
-    url: `${cdn}/tripo_pbr_model_5f92aca0-452b-440e-a879-34a03a29e54d_meshopt.glb`,
+    title: 'Mid-century armchair',
+    dimensionsCm: { width: 80, depth: 85, height: 90 },
+    usdzUrl: '/assets/demo-ar/model-2.usdz?size=80x85x90',
+    url: '/assets/demo-ar/model-2.glb?size=80x85x90',
+    posterUrl: '/assets/demo-ar/model-2.jpg',
   },
 ];
 

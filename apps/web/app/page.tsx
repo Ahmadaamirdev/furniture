@@ -14,13 +14,23 @@ export default async function CataloguePage({ searchParams }: {
   }
 
   const { categoryRepository, productRepository } = getStorefrontRepositories();
-  const [result, categories] = await Promise.all([
-    productRepository.findMany(route.filter, {
-      page: route.page,
-      pageSize: CATALOGUE_DEFAULTS.defaultPageSize,
-    }),
-    categoryRepository.findAll().catch(() => []),
-  ]);
+  let result;
+  let categories;
+  try {
+    [result, categories] = await Promise.all([
+      productRepository.findMany(route.filter, {
+        page: route.page,
+        pageSize: CATALOGUE_DEFAULTS.defaultPageSize,
+      }),
+      categoryRepository.findAll().catch(() => []),
+    ]);
+  } catch (error) {
+    console.error(
+      '[storefront] CataloguePage load failed:',
+      error instanceof Error ? error.message : String(error),
+    );
+    throw error;
+  }
 
   return (
     <div className="space-y-10">

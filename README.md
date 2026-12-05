@@ -96,7 +96,7 @@ Furniture AR requires `1:1` real-world proportions (`ar-scale="fixed"` in `<mode
 
 ### Demo camera placement
 
-Open `/demo-models` and select a model. In Chrome on an Android phone with ARCore and Google Play Services for AR, tap **View in your space**. Serve the storefront over HTTPS when opening it on a phone. On iPhone Safari, tap **Prepare iPhone AR**, then **View in your space** to launch Apple Quick Look. Point the camera at a clear floor and follow the placement prompts. Pinch to resize the demo models. Their dimensions are uncalibrated.
+Open `/demo-models` and select a model. In Chrome on an Android phone with ARCore and Google Play Services for AR, tap **View in your room**. Serve the storefront over HTTPS when opening it on a phone. On iPhone in Chrome or Safari, tap **View in your room** to open the hosted USDZ in Apple Quick Look. Point the camera at a clear floor and follow the placement prompts. Pinch to resize the demo models. Their dimensions are uncalibrated.
 
 ---
 
@@ -193,7 +193,8 @@ See [`.env.example`](.env.example) for the complete list of supported variables:
 | Variable | Scope | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_APP_NAME` | Storefront | Brand display name |
-| `STOREFRONT_API_URL` | Storefront server | Absolute Hono API origin for server-rendered pages |
+| `STOREFRONT_API_URL` | Storefront server | Optional absolute Hono API origin override. Vercel Services production uses the project domain and its `/api/*` rewrite by default. |
+| `STOREFRONT_SERVICE_API_URL` | Storefront server | URL injected by the Vercel service binding for preview and local Services deployments |
 | `STOREFRONT_DEMO_MODE` | Storefront server | Enables the sample catalogue for a production preview when no API origin is set |
 | `NEXT_PUBLIC_ASSET_BASE_URL` | Storefront | Optional CDN or object-storage origin |
 | `NEXT_PUBLIC_STORAGE_PROVIDER` | Storefront | Media delivery adapter |

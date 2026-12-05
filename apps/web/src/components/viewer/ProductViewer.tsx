@@ -13,6 +13,8 @@ export interface ProductViewerProps {
   readonly sources: ProductViewerSources;
   readonly dimensions?: ProductDimensions;
   readonly enableAr?: boolean;
+  readonly lightweight?: boolean;
+  readonly androidArUrl?: string;
   readonly arMode?: 'scene-viewer' | 'webxr';
   readonly className?: string;
 }
@@ -35,6 +37,8 @@ export function ProductViewer({
   sources,
   dimensions,
   enableAr = true,
+  lightweight = false,
+  androidArUrl,
   arMode = 'scene-viewer',
   className = '',
 }: ProductViewerProps) {
@@ -42,6 +46,7 @@ export function ProductViewer({
   const [loadState, setLoadState] = useState<ViewerLoadState>(
     sources.glbUrl ? 'loading' : 'idle',
   );
+  const [loadNotice, setLoadNotice] = useState<string>();
   const [retryKey, setRetryKey] = useState(0);
   const [showDimensions, setShowDimensions] = useState(false);
   const [lighting, setLighting] = useState<LightingPreset>('daylight');
@@ -71,7 +76,9 @@ export function ProductViewer({
       const detail = (event as CustomEvent<{ status?: string }>).detail;
       if (detail?.status === 'failed') {
         setArStatusError(
-          'Camera placement could not start. Check camera permission and reload the page to try again.',
+          androidArUrl
+            ? 'Browser AR could not start. Open Android AR and allow camera access if prompted.'
+            : 'Camera placement could not start. Check camera permission and device AR support.',
         );
       } else if (
         detail?.status === 'session-started' ||
@@ -90,7 +97,25 @@ export function ProductViewer({
       element.removeEventListener('error', handleError);
       element.removeEventListener('ar-status', handleArStatus);
     };
-  }, [sources.glbUrl, retryKey, loadState]);
+  }, [sources.glbUrl, retryKey, loadState, androidArUrl]);
+
+  useEffect(() => {
+    setLoadNotice(undefined);
+    if (loadState !== 'loading') return;
+    const offline = () => setLoadNotice('Network disconnected. Reconnect to load the model.');
+    const online = () => setLoadNotice('Connection restored. Loading the model…');
+    if (!navigator.onLine) offline();
+    const timer = window.setTimeout(() => {
+      if (navigator.onLine) setLoadNotice('Loading is taking longer than usual. Your connection may be slow.');
+    }, 6000);
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', online);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', online);
+    };
+  }, [loadState, sources.glbUrl, retryKey]);
 
   const handleResetCamera = () => {
     const el = viewerRef.current;
@@ -130,7 +155,7 @@ export function ProductViewer({
         lighting === 'warm' ? 'bg-[#EFE8DC]' : 'bg-[#F3F0EB]'
       } ${className}`.trim()}
     >
-      {loadState === 'loading' ? <ViewerLoading showScaleHint={Boolean(dimensions)} /> : null}
+      {loadState === 'loading' ? <ViewerLoading label={loadNotice} showScaleHint={Boolean(dimensions)} /> : null}
       {enableAr && loadState === 'loading' && <p role="status" className="sr-only">Preparing camera placement</p>}
 
       {loadState === 'error' ? (
@@ -153,8 +178,8 @@ export function ProductViewer({
           ar-modes={arMode}
           ar-scale={sources.arScale ?? 'fixed'}
           camera-controls
-          auto-rotate={!reducedMotion || undefined}
-          shadow-intensity={lighting === 'warm' ? '1.05' : '0.75'}
+          auto-rotate={(!lightweight && !reducedMotion) || undefined}
+          shadow-intensity={lightweight ? '0' : lighting === 'warm' ? '1.05' : '0.75'}
           exposure={lighting === 'warm' ? '1.18' : '1.0'}
           touch-action="pan-y"
           loading="eager"
@@ -219,7 +244,12 @@ export function ProductViewer({
               role="alert"
               className="absolute right-4 bottom-16 left-4 z-20 flex items-center justify-between gap-3 border border-amber-300 bg-amber-50/95 px-3.5 py-2.5 text-xs text-amber-950"
             >
-              <span>{arStatusError}</span>
+              <div>
+                <span>{arStatusError}</span>
+                {androidArUrl && (
+                  <a className="mt-2 block font-medium underline" href={androidArUrl}>Open Android AR</a>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setArStatusError(null)}

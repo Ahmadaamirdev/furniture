@@ -15,13 +15,22 @@ export function createApiApp(
 ): Hono {
   const app = new Hono();
 
+  const vercelOrigins = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter((host): host is string => Boolean(host && host.trim()))
+    .map((host) => `https://${host.trim()}`);
+
   const allowedOrigins = Array.from(
     new Set(
       deps.config.nodeEnv === 'production'
-        ? [deps.config.publicAppUrl, deps.config.adminAppUrl]
+        ? [deps.config.publicAppUrl, deps.config.adminAppUrl, ...vercelOrigins]
         : [
             deps.config.publicAppUrl,
             deps.config.adminAppUrl,
+            ...vercelOrigins,
             'http://localhost:5173',
             'http://localhost:5174',
           ],
@@ -92,7 +101,9 @@ export function createApiApp(
     );
   });
 
-  app.route('/health', createHealthRoutes(deps));
+  const healthRoutes = createHealthRoutes(deps);
+  app.route('/health', healthRoutes);
+  app.route('/api/health', healthRoutes);
   app.route('/assets', createLocalAssetRoutes(deps));
   app.route('/api/v1/categories', createCategoryRoutes(deps));
   app.route('/api/v1/products', createProductRoutes(deps));

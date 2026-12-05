@@ -52,6 +52,7 @@ async function fetchJson<T>(
   }
 
   if (!response.ok) {
+    console.error(`[storefront] API request failed (${response.status}) for ${url}`);
     throw new Error(`API request failed (${response.status}): ${url}`);
   }
 

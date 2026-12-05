@@ -20,6 +20,8 @@ await build({
       setup(buildPlugin) {
         buildPlugin.onResolve({ filter: /^[^./]/ }, (args) => {
           if (
+            args.kind === 'entry-point' ||
+            path.isAbsolute(args.path) ||
             args.path.startsWith('@furniture/') ||
             args.path.startsWith('node:')
           ) {
