@@ -117,12 +117,21 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
                   <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
                   Allow pinch to resize in AR
                 </label>
-                <p>Drag with one finger to move along the floor. {allowResize ? 'Pinch with two fingers to resize.' : 'Actual size is locked for checking fit.'}</p>
+                <p>Drag with one finger to move along the floor. Twist with two fingers to rotate. {allowResize ? 'Pinch with two fingers to resize.' : 'Actual size is locked for checking fit.'}</p>
               </div>
             )}
-            {nativeUnavailable && <p role="status" className="text-sm text-stone-700">
-              Android room view is unavailable. Check that Google Play Services for AR is installed and up to date, or choose Explore in 3D.
-            </p>}
+            {nativeUnavailable && (
+              <aside className="fixed right-3 top-4 z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-stone-900 p-4 text-sm text-white shadow-lg">
+                <p role="status">Your phone does not support this AR feature with its current setup. You can still explore the model in 3D.</p>
+                <div className="mt-2 flex gap-4">
+                  <button type="button" className="min-h-11 underline" onClick={() => {
+                    setInteractive(true);
+                    setNativeUnavailable(false);
+                  }}>Explore in 3D</button>
+                  <button type="button" className="min-h-11" onClick={() => setNativeUnavailable(false)}>Dismiss</button>
+                </div>
+              </aside>
+            )}
             {interactive ? <DemoViewer key={selected.id} model={selected} /> : (
               <img src={selected.posterUrl} alt={selected.title} width="480" height="360"
                 className="aspect-[4/3] w-full border border-stone-300 bg-[#F3F0EB] object-contain" />
