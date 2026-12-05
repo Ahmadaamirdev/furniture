@@ -10,16 +10,18 @@ export const metadata: Metadata = {
 const demoModels: readonly DemoModel[] = [
   {
     id: 'demo-model-1',
-    title: 'Demo Model 1',
-    usdzUrl: '/assets/demo-ar/model-1.usdz',
-    url: '/assets/demo-ar/model-1.glb',
+    title: 'Two-seater sofa',
+    dimensionsCm: { width: 185, depth: 90, height: 85 },
+    usdzUrl: '/assets/demo-ar/model-1.usdz?size=185x90x85',
+    url: '/assets/demo-ar/model-1.glb?size=185x90x85',
     posterUrl: '/assets/demo-ar/model-1.jpg',
   },
   {
     id: 'demo-model-2',
-    title: 'Demo Model 2',
-    usdzUrl: '/assets/demo-ar/model-2.usdz',
-    url: '/assets/demo-ar/model-2.glb',
+    title: 'Mid-century armchair',
+    dimensionsCm: { width: 80, depth: 85, height: 90 },
+    usdzUrl: '/assets/demo-ar/model-2.usdz?size=80x85x90',
+    url: '/assets/demo-ar/model-2.glb?size=80x85x90',
     posterUrl: '/assets/demo-ar/model-2.jpg',
   },
 ];

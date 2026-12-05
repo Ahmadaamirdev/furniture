@@ -23,6 +23,7 @@ const DemoViewer = dynamic(
 export interface DemoModel {
   readonly id: string;
   readonly title: string;
+  readonly dimensionsCm?: { width: number; depth: number; height: number };
   readonly url: string;
   readonly usdzUrl: string;
   readonly posterUrl: string;
@@ -92,6 +93,11 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
       >
         {selected ? (
           <div className="space-y-3">
+            {selected.dimensionsCm && (
+              <p className="text-sm text-stone-700">
+                Actual size: {selected.dimensionsCm.width} cm wide × {selected.dimensionsCm.depth} cm deep × {selected.dimensionsCm.height} cm high
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               {publicConfig.enableAr && supportsArQuickLook && (
                 <AppleRoomLink key={selected.id} model={selected} allowResize={allowResize} />
