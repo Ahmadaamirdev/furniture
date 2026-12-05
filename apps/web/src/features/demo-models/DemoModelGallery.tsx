@@ -36,6 +36,7 @@ function sceneViewerUrl(model: DemoModel) {
 
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
   const [selected, setSelected] = useState<DemoModel | null>(null);
+  const [allowResize, setAllowResize] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const { supportsArQuickLook } = useArCapabilities();
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
@@ -87,7 +88,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {publicConfig.enableAr && supportsArQuickLook && (
-                <a rel="ar" href={selected.usdzUrl} aria-label="View in your room"
+                <a rel="ar" href={allowResize ? selected.usdzUrl : selected.usdzUrl + '#allowsContentScaling=0'} aria-label="View in your room"
                   className="inline-flex min-h-11 items-center bg-stone-900 px-4 text-sm text-white after:content-[attr(aria-label)]">
                   <img alt="" src={selected.posterUrl} width="1" height="1" />
                 </a>
@@ -100,9 +101,27 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               )}
               <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
                 onClick={() => setInteractive(!interactive)}>
-                {interactive ? 'Show photo' : 'Explore in 3D'}
+                {publicConfig.enableAr && supportsArQuickLook && (
+              <div className="space-y-1 text-sm text-stone-700">
+                <label className="inline-flex min-h-11 items-center gap-2">
+                  <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
+                  Allow pinch to resize in AR
+                </label>
+                <p>Drag the model to move it. Twist two fingers to turn it.</p>
+              </div>
+            )}
+            {interactive ? 'Show photo' : 'Explore in 3D'}
               </button>
             </div>
+            {publicConfig.enableAr && supportsArQuickLook && (
+              <div className="space-y-1 text-sm text-stone-700">
+                <label className="inline-flex min-h-11 items-center gap-2">
+                  <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
+                  Allow pinch to resize in AR
+                </label>
+                <p>Drag the model to move it. Twist two fingers to turn it.</p>
+              </div>
+            )}
             {interactive ? <DemoViewer key={selected.id} model={selected} /> : (
               <img src={selected.posterUrl} alt={selected.title} width="480" height="360"
                 className="aspect-[4/3] w-full border border-stone-300 bg-[#F3F0EB] object-contain" />
