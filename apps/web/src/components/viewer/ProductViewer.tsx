@@ -14,6 +14,7 @@ export interface ProductViewerProps {
   readonly dimensions?: ProductDimensions;
   readonly enableAr?: boolean;
   readonly lightweight?: boolean;
+  readonly androidArUrl?: string;
   readonly arMode?: 'scene-viewer' | 'webxr';
   readonly className?: string;
 }
@@ -37,6 +38,7 @@ export function ProductViewer({
   dimensions,
   enableAr = true,
   lightweight = false,
+  androidArUrl,
   arMode = 'scene-viewer',
   className = '',
 }: ProductViewerProps) {
@@ -73,7 +75,9 @@ export function ProductViewer({
       const detail = (event as CustomEvent<{ status?: string }>).detail;
       if (detail?.status === 'failed') {
         setArStatusError(
-          'Camera placement could not start. Check camera permission and reload the page to try again.',
+          androidArUrl
+            ? 'Browser AR could not start. Open Android AR and allow camera access if prompted.'
+            : 'Camera placement could not start. Check camera permission and device AR support.',
         );
       } else if (
         detail?.status === 'session-started' ||
@@ -92,7 +96,7 @@ export function ProductViewer({
       element.removeEventListener('error', handleError);
       element.removeEventListener('ar-status', handleArStatus);
     };
-  }, [sources.glbUrl, retryKey, loadState]);
+  }, [sources.glbUrl, retryKey, loadState, androidArUrl]);
 
   const handleResetCamera = () => {
     const el = viewerRef.current;
@@ -221,7 +225,12 @@ export function ProductViewer({
               role="alert"
               className="absolute right-4 bottom-16 left-4 z-20 flex items-center justify-between gap-3 border border-amber-300 bg-amber-50/95 px-3.5 py-2.5 text-xs text-amber-950"
             >
-              <span>{arStatusError}</span>
+              <div>
+                <span>{arStatusError}</span>
+                {androidArUrl && (
+                  <a className="mt-2 block font-medium underline" href={androidArUrl}>Open Android AR</a>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setArStatusError(null)}

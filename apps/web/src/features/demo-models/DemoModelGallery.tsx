@@ -31,11 +31,12 @@ function sceneViewerUrl(model: DemoModel) {
   const fallbackUrl = new URL(window.location.href);
   fallbackUrl.hash = 'preview-' + model.id;
   const fallback = encodeURIComponent(fallbackUrl.href);
-  return `intent://arvr.google.com/scene-viewer/1.0?file=${file}&mode=ar_preferred#Intent;scheme=https;package=com.google.android.googlequicksearchbox;S.browser_fallback_url=${fallback};end;`;
+  return `intent://arvr.google.com/scene-viewer/1.0?file=${file}&mode=ar_only#Intent;scheme=https;package=com.google.ar.core;S.browser_fallback_url=${fallback};end;`;
 }
 
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
   const [selected, setSelected] = useState<DemoModel | null>(null);
+  const [nativeUnavailable, setNativeUnavailable] = useState(false);
   const [allowResize, setAllowResize] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const { supportsArQuickLook } = useArCapabilities();
@@ -46,6 +47,8 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
       if (model) {
         setSelected(model);
         setInteractive(false);
+        setNativeUnavailable(true);
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
       }
     }
     restoreFallback();
@@ -64,6 +67,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               aria-pressed={selected?.id === model.id}
               aria-controls="demo-preview"
               onClick={() => {
+                setNativeUnavailable(false);
                 setInteractive(false);
                 setSelected(model);
                 if (window.matchMedia('(max-width: 767px)').matches) {
@@ -101,16 +105,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               )}
               <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
                 onClick={() => setInteractive(!interactive)}>
-                {publicConfig.enableAr && supportsArQuickLook && (
-              <div className="space-y-1 text-sm text-stone-700">
-                <label className="inline-flex min-h-11 items-center gap-2">
-                  <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
-                  Allow pinch to resize in AR
-                </label>
-                <p>Drag the model to move it. Twist two fingers to turn it.</p>
-              </div>
-            )}
-            {interactive ? 'Show photo' : 'Explore in 3D'}
+                {interactive ? 'Show photo' : 'Explore in 3D'}
               </button>
             </div>
             {publicConfig.enableAr && supportsArQuickLook && (
@@ -122,7 +117,11 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
                 <p>Drag the model to move it. Twist two fingers to turn it.</p>
               </div>
             )}
-            {interactive ? <DemoViewer key={selected.id} model={selected} /> : (
+            {nativeUnavailable && <p role="status" className="text-sm text-stone-700">
+              Android room view is unavailable. Check that Google Play Services for AR is installed and up to date, or choose Explore in 3D.
+            </p>}
+            {interactive ? <DemoViewer key={selected.id} model={selected}
+              androidArUrl={publicConfig.enableAr && isAndroid ? sceneViewerUrl(selected) : undefined} /> : (
               <img src={selected.posterUrl} alt={selected.title} width="480" height="360"
                 className="aspect-[4/3] w-full border border-stone-300 bg-[#F3F0EB] object-contain" />
             )}
