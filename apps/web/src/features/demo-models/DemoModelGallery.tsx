@@ -1,5 +1,7 @@
 'use client';
 
+import { AndroidRoomButton } from './AndroidRoomButton';
+import { AppleRoomLink } from './AppleRoomLink';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { useArCapabilities } from '../ar/useArCapabilities';
@@ -26,18 +28,18 @@ export interface DemoModel {
   readonly posterUrl: string;
 }
 
-function sceneViewerUrl(model: DemoModel) {
+function sceneViewerUrl(model: DemoModel, allowResize: boolean) {
   const file = encodeURIComponent(new URL(model.url, window.location.origin).href);
   const fallbackUrl = new URL(window.location.href);
   fallbackUrl.hash = 'preview-' + model.id;
   const fallback = encodeURIComponent(fallbackUrl.href);
-  return `intent://arvr.google.com/scene-viewer/1.0?file=${file}&mode=ar_only#Intent;scheme=https;package=com.google.ar.core;S.browser_fallback_url=${fallback};end;`;
+  return `intent://arvr.google.com/scene-viewer/1.0?file=${file}&mode=ar_only&resizable=${allowResize}#Intent;scheme=https;package=com.google.ar.core;S.browser_fallback_url=${fallback};end;`;
 }
 
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
   const [selected, setSelected] = useState<DemoModel | null>(null);
   const [nativeUnavailable, setNativeUnavailable] = useState(false);
-  const [allowResize, setAllowResize] = useState(false);
+  const [allowResize, setAllowResize] = useState(true);
   const [interactive, setInteractive] = useState(false);
   const { supportsArQuickLook } = useArCapabilities();
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
@@ -92,36 +94,29 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {publicConfig.enableAr && supportsArQuickLook && (
-                <a rel="ar" href={allowResize ? selected.usdzUrl : selected.usdzUrl + '#allowsContentScaling=0'} aria-label="View in your room"
-                  className="inline-flex min-h-11 items-center bg-stone-900 px-4 text-sm text-white after:content-[attr(aria-label)]">
-                  <img alt="" src={selected.posterUrl} width="1" height="1" />
-                </a>
+                <AppleRoomLink key={selected.id} model={selected} allowResize={allowResize} />
               )}
               {publicConfig.enableAr && isAndroid && (
-                <a href={sceneViewerUrl(selected)}
-                  className="inline-flex min-h-11 items-center bg-stone-900 px-4 text-sm text-white">
-                  View in your room
-                </a>
+                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={allowResize} nativeUrl={sceneViewerUrl(selected, allowResize)} />
               )}
               <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
                 onClick={() => setInteractive(!interactive)}>
                 {interactive ? 'Show photo' : 'Explore in 3D'}
               </button>
             </div>
-            {publicConfig.enableAr && supportsArQuickLook && (
+            {publicConfig.enableAr && (supportsArQuickLook || isAndroid) && (
               <div className="space-y-1 text-sm text-stone-700">
                 <label className="inline-flex min-h-11 items-center gap-2">
                   <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
                   Allow pinch to resize in AR
                 </label>
-                <p>Drag the model to move it. Twist two fingers to turn it.</p>
+                <p>Drag with one finger to move along the floor. {allowResize ? 'Pinch with two fingers to resize.' : 'Model size is locked.'}</p>
               </div>
             )}
             {nativeUnavailable && <p role="status" className="text-sm text-stone-700">
               Android room view is unavailable. Check that Google Play Services for AR is installed and up to date, or choose Explore in 3D.
             </p>}
-            {interactive ? <DemoViewer key={selected.id} model={selected}
-              androidArUrl={publicConfig.enableAr && isAndroid ? sceneViewerUrl(selected) : undefined} /> : (
+            {interactive ? <DemoViewer key={selected.id} model={selected} /> : (
               <img src={selected.posterUrl} alt={selected.title} width="480" height="360"
                 className="aspect-[4/3] w-full border border-stone-300 bg-[#F3F0EB] object-contain" />
             )}

@@ -46,6 +46,7 @@ export function ProductViewer({
   const [loadState, setLoadState] = useState<ViewerLoadState>(
     sources.glbUrl ? 'loading' : 'idle',
   );
+  const [loadNotice, setLoadNotice] = useState<string>();
   const [retryKey, setRetryKey] = useState(0);
   const [showDimensions, setShowDimensions] = useState(false);
   const [lighting, setLighting] = useState<LightingPreset>('daylight');
@@ -98,6 +99,24 @@ export function ProductViewer({
     };
   }, [sources.glbUrl, retryKey, loadState, androidArUrl]);
 
+  useEffect(() => {
+    setLoadNotice(undefined);
+    if (loadState !== 'loading') return;
+    const offline = () => setLoadNotice('Network disconnected. Reconnect to load the model.');
+    const online = () => setLoadNotice('Connection restored. Loading the model…');
+    if (!navigator.onLine) offline();
+    const timer = window.setTimeout(() => {
+      if (navigator.onLine) setLoadNotice('Loading is taking longer than usual. Your connection may be slow.');
+    }, 6000);
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', online);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', online);
+    };
+  }, [loadState, sources.glbUrl, retryKey]);
+
   const handleResetCamera = () => {
     const el = viewerRef.current;
     if (!el) return;
@@ -136,7 +155,7 @@ export function ProductViewer({
         lighting === 'warm' ? 'bg-[#EFE8DC]' : 'bg-[#F3F0EB]'
       } ${className}`.trim()}
     >
-      {loadState === 'loading' ? <ViewerLoading showScaleHint={Boolean(dimensions)} /> : null}
+      {loadState === 'loading' ? <ViewerLoading label={loadNotice} showScaleHint={Boolean(dimensions)} /> : null}
       {enableAr && loadState === 'loading' && <p role="status" className="sr-only">Preparing camera placement</p>}
 
       {loadState === 'error' ? (
