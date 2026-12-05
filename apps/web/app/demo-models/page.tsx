@@ -23,7 +23,7 @@ const demoModels: readonly DemoModel[] = [
     title: 'Two-seater sofa',
     dimensionsCm: { width: 185, depth: 75.8, height: 73.2 },
     usdzUrl: `${cdn}/v1796489814/models/tripo_pbr_model_934c989f-ef03-4f9c-9733-be46675b020b.usdz`,
-    url: `${cdn}/v1796489805/models/tripo_pbr_model_934c989f-ef03-4f9c-9733-be46675b020b_meshopt.glb`,
+    url: `${cdn}/v1796490611/models/tripo_pbr_model_934c989f-ef03-4f9c-9733-be46675b020b_meshopt.glb`,
     posterUrl: '/assets/demo-ar/model-1.jpg',
   },
   {
@@ -31,7 +31,7 @@ const demoModels: readonly DemoModel[] = [
     title: 'Mid-century armchair',
     dimensionsCm: { width: 78.7, depth: 85.6, height: 90 },
     usdzUrl: `${cdn}/v1796489825/models/tripo_pbr_model_5f92aca0-452b-440e-a879-34a03a29e54d.usdz`,
-    url: `${cdn}/v1796489807/models/tripo_pbr_model_5f92aca0-452b-440e-a879-34a03a29e54d_meshopt.glb`,
+    url: `${cdn}/v1796490617/models/tripo_pbr_model_5f92aca0-452b-440e-a879-34a03a29e54d_meshopt.glb`,
     posterUrl: '/assets/demo-ar/model-2.jpg',
   },
 ];
