@@ -1,3 +1,4 @@
+import type { DemoModel } from './DemoModelGallery';
 import { useEffect, useState } from 'react';
 import { ProductViewer } from '../../components/viewer/ProductViewer';
 import { publicConfig } from '../../lib/config';
@@ -14,10 +15,7 @@ Object.assign(viewerWindow.ModelViewerElement ??= {}, {
   meshoptDecoderLocation: meshoptDecoderUrl,
 });
 
-export function CompressedDemoViewer({ title, url }: {
-  readonly title: string;
-  readonly url: string;
-}) {
+export function CompressedDemoViewer({ title, url, usdzUrl, dimensions }: Omit<DemoModel, 'id'>) {
   const { supportsArQuickLook, supportsSceneViewer: isAndroidChrome } = useArCapabilities();
   const [webXrAvailable, setWebXrAvailable] = useState<boolean | null>(null);
   const checkAndroid = publicConfig.enableAr && isAndroidChrome && window.isSecureContext;
@@ -43,14 +41,21 @@ export function CompressedDemoViewer({ title, url }: {
     <div className="space-y-3">
       <div className="aspect-[4/3] min-h-64 border border-stone-300 bg-[#F3F0EB]">
         <ProductViewer
-          sources={{ alt: `${title} 3D demo model`, glbUrl: url, arScale: 'auto' }}
+          sources={{ alt: `${title} 3D demo model`, glbUrl: url, arScale: dimensions ? 'fixed' : 'auto' }}
+          dimensions={dimensions}
           arMode="webxr"
           enableAr={androidAr}
         />
       </div>
-      {iPhoneAr && <DemoQuickLook modelUrl={url} />}
+      {iPhoneAr && (usdzUrl ? (
+        <a rel="ar" href={usdzUrl + '#allowsContentScaling=0'} aria-label="View in your space"
+          className="inline-flex items-center gap-2 bg-stone-900 px-4 py-3 text-sm text-white">
+          <img src="/assets/images/sample-sofa.png" alt="" width="48" height="32" />
+          View in your space
+        </a>
+      ) : <DemoQuickLook modelUrl={url} />)}
       {(androidAr || iPhoneAr) && (
-        <p className="text-sm text-stone-600">Allow camera access, move your phone over a clear floor and tap to place. Pinch to resize the demo.</p>
+        <p className="text-sm text-stone-600">Allow camera access, move your phone over a clear floor and tap to place. {dimensions ? 'The sofa is shown at its actual size.' : 'Pinch to resize the demo.'}</p>
       )}
       {publicConfig.enableAr && isAndroidChrome && !window.isSecureContext && (
         <p className="text-sm text-stone-600">Open this page over HTTPS to enable Android camera placement.</p>
