@@ -1,17 +1,26 @@
+import { watchNativeLaunch } from './nativeLaunch';
 import { useEffect, useRef, useState } from 'react';
 
 interface Props {
+  onNativeUnavailable: () => void;
   url: string;
   nativeUrl: string;
   allowResize: boolean;
 }
 
-export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
+export function AndroidRoomButton({ url, nativeUrl, allowResize, onNativeUnavailable }: Props) {
   const [supported, setSupported] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [problem, setProblem] = useState('');
+  const resetPlacement = useRef<(() => void) | undefined>(undefined);
+  const [canReset, setCanReset] = useState(false);
+  const cancelLaunch = useRef<(() => void) | undefined>(undefined);
+  function openNative() {
+    cancelLaunch.current?.();
+    cancelLaunch.current = watchNativeLaunch(window, document, onNativeUnavailable);
+  }
   const overlay = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const attempt = useRef<AbortController | null>(null);
@@ -24,6 +33,7 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
     }).catch(() => {});
     return () => {
       active = false;
+      cancelLaunch.current?.();
       attempt.current?.abort();
       void sessionRef.current?.end().catch(() => {});
     };
@@ -43,6 +53,8 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
       controller.abort();
       sessionRef.current = null;
       attempt.current = null;
+      resetPlacement.current = undefined;
+      setCanReset(false);
       setBusy(false);
       setPresenting(false);
     }
@@ -50,7 +62,7 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
     try {
       // Request on the tap itself so Chrome can present its own permission sheet.
       const session = await navigator.xr.requestSession('immersive-ar', {
-        requiredFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root: overlay.current },
+        requiredFeatures: ['hit-test', 'dom-overlay'], optionalFeatures: ['local-floor'], domOverlay: { root: overlay.current },
       });
       if (controller.signal.aborted) {
         await session.end();
@@ -68,11 +80,15 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
       if (!navigator.onLine) offline();
       const { renderRoom } = await import('./renderRoom');
       controller.signal.throwIfAborted();
-      await renderRoom(session, surface.current, url, allowResize, controller.signal, text => {
+      const reset = await renderRoom(session, surface.current, url, allowResize, controller.signal, text => {
         loading = false;
         window.clearTimeout(timer);
         setMessage(text);
       });
+      if (!controller.signal.aborted) {
+        resetPlacement.current = reset;
+        setCanReset(Boolean(reset));
+      }
     } catch (error) {
       if (controller.signal.aborted) return;
       const denied = error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name);
@@ -89,12 +105,14 @@ export function AndroidRoomButton({ url, nativeUrl, allowResize }: Props) {
   return <>
     {supported ? <button type="button" disabled={busy} className={buttonClass} onClick={() => void start()}>
       {busy ? 'Opening room view…' : 'View in your room'}
-    </button> : <a className={buttonClass} href={nativeUrl}>View in your room</a>}
+    </button> : <a className={buttonClass} onClick={openNative} href={nativeUrl}>View in your room</a>}
     {problem && <p role="alert" className="w-full text-sm">{problem}{' '}
-      <a className="underline" href={nativeUrl}>Open Android AR</a></p>}
+      <a className="underline" onClick={openNative} href={nativeUrl}>Open Android AR</a></p>}
     <div ref={overlay} hidden={!presenting} className="fixed inset-0 z-50 bg-transparent">
       <div ref={surface} className="absolute inset-0 touch-none" />
       <p role="status" className="pointer-events-none absolute inset-x-4 bottom-8 bg-black/75 p-3 text-center text-sm text-white">{message}</p>
+      {canReset && <button type="button" className="absolute left-4 top-6 bg-black/75 px-4 py-3 text-white"
+        onClick={() => resetPlacement.current?.()}>Mark again</button>}
       <button type="button" className="absolute right-4 top-6 bg-black/75 px-4 py-3 text-white"
         onClick={() => void sessionRef.current?.end().catch(() => {})}>Exit AR</button>
     </div>

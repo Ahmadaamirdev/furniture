@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { floorArea, fitClearance, type FloorArea } from './roomFit';
 import { floorDrag, pinchScale, twistYaw } from './roomGestures';
 
 export async function renderRoom(session: XRSession, surface: HTMLElement, url: string,
-  allowResize: boolean, signal: AbortSignal, status: (message: string) => void) {
+  allowResize: boolean, signal: AbortSignal, status: (message: string) => void,
+  createRenderer = () => new THREE.WebGLRenderer({ alpha: true, antialias: true })) {
   signal.throwIfAborted();
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  const renderer = createRenderer();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera();
   const furniture = new THREE.Group();
@@ -15,7 +17,7 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
   let validFloor = false;
   function disposeModel(root: THREE.Object3D) {
     root.traverse(node => {
-      if (!(node instanceof THREE.Mesh)) return;
+      if (!(node instanceof THREE.Mesh || node instanceof THREE.Line)) return;
       const mesh = node as THREE.Mesh;
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) {
@@ -39,6 +41,7 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
   await renderer.xr.setSession(session);
   signal.throwIfAborted();
   const viewer = await session.requestReferenceSpace('viewer');
+  const trackedFloor = await session.requestReferenceSpace('local-floor').catch(() => null);
   const hits = await session.requestHitTestSource?.({ space: viewer });
   signal.throwIfAborted();
   if (!hits) throw new Error('Floor tracking unavailable');
@@ -51,13 +54,12 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
     disposeModel(model);
     return;
   }
-  const bounds = new THREE.Box3().setFromObject(model);
+  const bounds = new THREE.Box3().setFromObject(model, true);
   const center = bounds.getCenter(new THREE.Vector3());
   model.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
   furniture.add(model);
   const size = bounds.getSize(new THREE.Vector3());
-  const footprintLabel = `${Math.round(size.x * 100)} cm wide × ${Math.round(size.z * 100)} cm deep`;
-  if (!allowResize) {
+  {
     // Draw the border inside the calibrated bounds so its outer edge marks the footprint.
     const x = size.x / 2;
     const z = size.z / 2;
@@ -84,15 +86,50 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
   marker.visible = false;
   scene.add(marker);
   furniture.visible = false;
-  status('Aim at a clear patch of floor and move your phone slowly.');
+  const corners: THREE.Vector3[] = [];
+  const guides = new THREE.Group();
+  scene.add(guides);
+  let area: FloorArea | null = null;
+  const instructions = [
+    'Aim at the back-left floor corner of your available space and tap.',
+    'Aim at the back-right corner on the same floor and tap.',
+    'Aim at the front edge of your space on the same floor and tap.',
+  ];
+  function reset() {
+    placed = false;
+    validFloor = false;
+    area = null;
+    corners.length = 0;
+    touchPoints.clear();
+    furniture.visible = marker.visible = false;
+    furniture.scale.setScalar(1);
+    disposeModel(guides);
+    guides.clear();
+    status(instructions[0]!);
+  }
+  function readout() {
+    if (!area) return;
+    const scale = furniture.scale.x;
+    const w = size.x * scale, d = size.z * scale;
+    const gaps = fitClearance(area, furniture.position, furniture.rotation.y, w, d);
+    const cm = (m: number) => Math.round(m * 100);
+    const edges = Object.entries(gaps).map(([edge, gap]) =>
+      edge + ' ' + Math.abs(cm(gap)) + ' cm' + (gap < -0.005 ? ' over' : ' free'));
+    status(cm(w) + ' × ' + cm(d) + ' × ' + cm(size.y * scale) + ' cm (W × D × H), ' +
+      Math.round(scale * 100) + '% of actual size. Approx. ' + edges.join(' · '));
+  }
+  reset();
   renderer.setAnimationLoop((_, frame) => {
     const space = renderer.xr.getReferenceSpace();
     if (!placed && frame && space) {
       const pose = frame.getHitTestResults(hits)[0]?.getPose(space);
       const matrix = pose?.transform.matrix;
-      const nextValid = Boolean(matrix && matrix[5]! > 0.9);
-      if (nextValid !== validFloor) status(nextValid ? (allowResize ? 'Tap to place here.' : footprintLabel + '. Tap to place here.') : 'Aim at a clear patch of floor.');
-      validFloor = nextValid;
+      const previous = corners[0];
+      const floorPose = trackedFloor && frame.getPose(trackedFloor, space);
+      const floorY = floorPose && !floorPose.emulatedPosition ? floorPose.transform.position.y : undefined;
+      const viewerY = frame.getViewerPose(space)?.transform.position.y;
+      validFloor = Boolean(matrix && viewerY !== undefined && matrix[5]! > 0.95 &&
+        viewerY > matrix[13]! + 0.15 && (floorY === undefined || Math.abs(matrix[13]! - floorY) <= 0.15) && (!previous || Math.abs(matrix[13]! - previous.y) <= 0.06));
       marker.visible = validFloor;
       if (validFloor && matrix) {
         floor.fromArray(matrix, 12);
@@ -109,17 +146,43 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
   surface.addEventListener('pointerdown', event => {
     if (touchPoints.size >= 2) return;
     if (!placed) {
-      if (!validFloor) return;
+      if (!validFloor) {
+        status('Scan a level floor until the white ring appears. ' + instructions[corners.length]);
+        return;
+      }
+      if (corners.length < 2) {
+        if (corners.length && corners[0]!.distanceTo(floor) < 0.16) {
+          status('Move the marker farther along the back edge.');
+          return;
+        }
+        corners.push(floor.clone());
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 24), new THREE.MeshBasicMaterial({color: 0xffffff}));
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.copy(floor);
+        guides.add(dot);
+        status(instructions[corners.length]!);
+        return;
+      }
+      area = floorArea(corners[0]!, corners[1]!, floor);
+      if (!area) {
+        status('Stand facing the back edge. Mark a front edge closer to you, or tap Mark again.');
+        return;
+      }
+      const left = corners[0]!, right = corners[1]!;
+      const forward = new THREE.Vector3(-area.uz, 0, area.ux).multiplyScalar(area.depth);
+      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+        left, right, right.clone().add(forward), left.clone().add(forward),
+      ]), new THREE.LineBasicMaterial({color: 0xffffff}));
+      guides.add(edge);
+      floor.copy(left);
+      furniture.position.copy(left).lerp(right, 0.5).addScaledVector(forward, 0.5);
+      furniture.position.y = floor.y;
+      furniture.rotation.y = area.yaw;
       placed = true;
       marker.visible = false;
-      furniture.position.copy(floor);
-      const eye = renderer.xr.getCamera().cameras[0];
-      if (eye) {
-        const origin = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld);
-        furniture.rotation.y = Math.atan2(origin.x - floor.x, origin.z - floor.z);
-      }
       furniture.visible = true;
-      status(allowResize ? 'Drag to move. Twist to rotate. Pinch to resize.' : footprintLabel + '. Actual size locked. Drag to move. Twist to rotate.');
+      readout();
+      return;
     }
     surface.setPointerCapture(event.pointerId);
     touchPoints.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
@@ -155,6 +218,14 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
           furniture.position.z += delta.z;
         }
       }
+      // Keep the centre within the marked floor. The footprint can still show an overhang.
+      if (area) {
+        const dx = furniture.position.x - area.left.x, dz = furniture.position.z - area.left.z;
+        const x = THREE.MathUtils.clamp(dx * area.ux + dz * area.uz, 0, area.width);
+        const z = THREE.MathUtils.clamp(dz * area.ux - dx * area.uz, 0, area.depth);
+        furniture.position.x = area.left.x + x * area.ux - z * area.uz;
+        furniture.position.z = area.left.z + x * area.uz + z * area.ux;
+      }
     } else if (touchPoints.size === 2) {
       const other = [...touchPoints.values()].find(point => point !== last)!;
       furniture.rotation.y += twistYaw(last.x - other.x, last.y - other.y, current.x - other.x, current.y - other.y);
@@ -162,10 +233,12 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
         furniture.scale.setScalar(pinchScale(furniture.scale.x, last.distanceTo(other), current.distanceTo(other)));
       }
     }
+    readout();
     last.copy(current);
   }, options);
   const remove = (event: PointerEvent) => touchPoints.delete(event.pointerId);
   surface.addEventListener('pointerup', remove, options);
   surface.addEventListener('pointercancel', remove, options);
   surface.addEventListener('lostpointercapture', remove, options);
+  return reset;
 }

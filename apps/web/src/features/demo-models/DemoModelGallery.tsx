@@ -104,7 +104,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
                 <AppleRoomLink key={selected.id} model={selected} allowResize={allowResize} />
               )}
               {publicConfig.enableAr && isAndroid && (
-                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={allowResize} nativeUrl={sceneViewerUrl(selected, allowResize)} />
+                <AndroidRoomButton key={selected.id} url={selected.url} allowResize={allowResize} onNativeUnavailable={() => setNativeUnavailable(true)} nativeUrl={sceneViewerUrl(selected, allowResize)} />
               )}
               <button type="button" className="min-h-11 border border-stone-400 px-4 text-sm"
                 onClick={() => setInteractive(!interactive)}>
@@ -122,7 +122,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
             )}
             {nativeUnavailable && (
               <aside className="fixed right-3 top-4 z-50 w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-stone-900 p-4 text-sm text-white shadow-lg">
-                <p role="status">Your phone does not support this AR feature with its current setup. You can still explore the model in 3D.</p>
+                <p role="status">AR did not open. Check that your browser and Google Play Services for AR support room view, or explore the model in 3D.</p>
                 <div className="mt-2 flex gap-4">
                   <button type="button" className="min-h-11 underline" onClick={() => {
                     setInteractive(true);
