@@ -40,7 +40,7 @@ function sceneViewerUrl(model: DemoModel, allowResize: boolean) {
 export function DemoModelGallery({ models }: { readonly models: readonly DemoModel[] }) {
   const [selected, setSelected] = useState<DemoModel | null>(null);
   const [nativeUnavailable, setNativeUnavailable] = useState(false);
-  const [allowResize, setAllowResize] = useState(true);
+  const [allowResize, setAllowResize] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const { supportsArQuickLook } = useArCapabilities();
   const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
@@ -71,6 +71,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
               aria-controls="demo-preview"
               onClick={() => {
                 setNativeUnavailable(false);
+                setAllowResize(false);
                 setInteractive(false);
                 setSelected(model);
                 if (window.matchMedia('(max-width: 767px)').matches) {
@@ -116,7 +117,7 @@ export function DemoModelGallery({ models }: { readonly models: readonly DemoMod
                   <input type="checkbox" checked={allowResize} onChange={event => setAllowResize(event.target.checked)} />
                   Allow pinch to resize in AR
                 </label>
-                <p>Drag with one finger to move along the floor. {allowResize ? 'Pinch with two fingers to resize.' : 'Model size is locked.'}</p>
+                <p>Drag with one finger to move along the floor. {allowResize ? 'Pinch with two fingers to resize.' : 'Actual size is locked for checking fit.'}</p>
               </div>
             )}
             {nativeUnavailable && <p role="status" className="text-sm text-stone-700">

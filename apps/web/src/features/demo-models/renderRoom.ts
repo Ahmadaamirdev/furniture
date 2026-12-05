@@ -54,6 +54,25 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
   const center = bounds.getCenter(new THREE.Vector3());
   model.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
   furniture.add(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const footprintLabel = `${Math.round(size.x * 100)} cm wide × ${Math.round(size.z * 100)} cm deep`;
+  if (!allowResize) {
+    // Draw the border inside the calibrated bounds so its outer edge marks the footprint.
+    const x = size.x / 2;
+    const z = size.z / 2;
+    const inset = Math.min(0.012, x / 2, z / 2);
+    const frame = new THREE.Shape();
+    frame.moveTo(-x, -z).lineTo(-x, z).lineTo(x, z).lineTo(x, -z).closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-x + inset, -z + inset).lineTo(x - inset, -z + inset)
+      .lineTo(x - inset, z - inset).lineTo(-x + inset, z - inset).closePath();
+    frame.holes.push(hole);
+    const outline = new THREE.Mesh(new THREE.ShapeGeometry(frame),
+      new THREE.MeshBasicMaterial({ color: 0x00e5b0 }));
+    outline.rotation.x = -Math.PI / 2;
+    outline.position.y = 0.003;
+    furniture.add(outline);
+  }
   scene.add(furniture, new THREE.HemisphereLight(0xffffff, 0xbab2a6, 2));
   const light = new THREE.DirectionalLight(0xffffff, 2);
   light.position.set(2, 5, 3);
@@ -66,7 +85,7 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
       const pose = frame.getHitTestResults(hits)[0]?.getPose(space);
       const matrix = pose?.transform.matrix;
       const nextValid = Boolean(matrix && matrix[5]! > 0.9);
-      if (nextValid !== validFloor) status(nextValid ? 'Tap to place here.' : 'Aim at a clear patch of floor.');
+      if (nextValid !== validFloor) status(nextValid ? (allowResize ? 'Tap to place here.' : footprintLabel + '. Tap to place here.') : 'Aim at a clear patch of floor.');
       validFloor = nextValid;
       furniture.visible = validFloor;
       if (validFloor && matrix) {
@@ -81,7 +100,7 @@ export async function renderRoom(session: XRSession, surface: HTMLElement, url: 
     if (!placed) {
       if (!validFloor) return;
       placed = true;
-      status(allowResize ? 'Drag to move. Pinch with two fingers to resize.' : 'Drag to move. Size is locked.');
+      status(allowResize ? 'Drag to move. Pinch with two fingers to resize.' : footprintLabel + '. Actual size locked. Drag to move.');
     }
     surface.setPointerCapture(event.pointerId);
     touchPoints.set(event.pointerId, new THREE.Vector2(event.clientX, event.clientY));
